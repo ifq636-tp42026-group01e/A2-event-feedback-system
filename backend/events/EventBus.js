@@ -28,17 +28,29 @@ class EventBus {
             return;
         }
 
-        for (const subscriber of subscribers) {
-            try {
-                await subscriber.update(payload);
-            } catch (error) {
+        // for (const subscriber of subscribers) {
+        //     try {
+        //         await subscriber.update(payload);
+        //     } catch (error) {
+        //         console.error(
+        //             `[EventBus] ${eventName} subscriber failed:`,
+        //             error.message
+        //         );
+        //     }
+        // }
+        const results = await Promise.allSettled(
+            [...subscribers].map(async subscriber => subscriber.update(payload))
+        );
+
+        results.forEach(result => {
+            if (result.status === 'rejected') {
                 console.error(
                     `[EventBus] ${eventName} subscriber failed:`,
-                    error.message
+                    result.reason?.message
                 );
             }
-        }
+        });
     }
 }
 
-module.exports = EventBus
+module.exports = EventBus;
