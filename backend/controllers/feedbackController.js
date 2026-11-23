@@ -1,8 +1,9 @@
 const mongoose = require('mongoose');
 const Feedback = require('../models/Feedback');
 const Event = require('../models/Event');
-
+const EventBus = require('../events/EventBus');
 const MAX_LENGTH = 500;
+const EVENT_NAMES = require('../events/eventNames');
 
 // same rules for submitting and editing
 const validateFeedback = ({ rating, metExpectations, workedWell, improve }) => {
@@ -78,6 +79,13 @@ const submitFeedback = async (req, res) => {
             improve,
             anonymous: anonymous === true,
         });
+        EventBus.getInstance().publish(EVENT_NAMES.FEEDBACK_SUBMMITTED, {
+            feedbackId: feedback._id.toString(),
+            eventId: event._id.toString(),
+            eventTitle: event.title,
+            organiserId: event.organiser.toString(),
+            anonymous: feedback.anonymous,
+        }).catch( (err) => console.error('[EventBus] publish failed:', err.message))
         res.status(201).json(feedback);
     } catch (error) {
         // catches a double submit that gets past findOne

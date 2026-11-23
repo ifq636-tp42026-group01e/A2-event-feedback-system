@@ -3,6 +3,7 @@ const dotenv = require('dotenv');
 const cors = require('cors');
 // const connectDB = require('./config/db');
 const Database = require('./config/Database');
+const registerSubscribers = require('./events/registerSubscriber')
 
 dotenv.config();
 
@@ -17,6 +18,7 @@ app.use('/api/feedback', require('./routes/feedbackRoutes'));
 // Export the app object for testing
 if (require.main === module) {
     const PORT = process.env.PORT || 5001;
+    registerSubscribers()
     // If the file is run directly, start the server
     Database.getInstance()
         .connect(process.env.MONGO_URI)
