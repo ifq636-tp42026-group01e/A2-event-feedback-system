@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const NOTIFICATION_TYPES = require('../notifications/notificationTypes')
 
 const notificationSchema = new mongoose.Schema(
     {
@@ -10,7 +11,7 @@ const notificationSchema = new mongoose.Schema(
         type: {
             type: String,
             required: true,
-            enum: ['feedback.new']
+            enum: Object.values(NOTIFICATION_TYPES)
         },
         message: { type: String, required: true, trim: true, maxlength: 300 },
         event: { type: mongoose.Schema.Types.ObjectId, ref: 'Event' },
