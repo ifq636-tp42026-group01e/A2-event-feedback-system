@@ -7,7 +7,7 @@ const { afterEach } = require('mocha');
 describe('EventBus (Singleton + Observer)', () => {
     afterEach(() => sinon.restore());
 
-    it('rejects an object that is not an instance of Subscriber instance', () => {
+    it('rejects an values that are not Subscriber instance', () => {
         const bus = EventBus.getInstance();
         const fake = { update () {} };
 
@@ -39,12 +39,12 @@ describe('EventBus (Singleton + Observer)', () => {
         expect(spy.calledOnceWith({ msg: 'hello' })).to.equal(true);
     });
 
-    it('error instantiating EventBus class directly', () => {
+    it('throws when constructed directly', () => {
         Event;
         expect(() => new EventBus()).to.throw(Error, 'Use getInstance()');
     });
 
-    it('one publish many subscribers', async () => {
+    it('notifies every subscribers of the same event', async () => {
         class SpyA extends Subscriber {
             async update () {}
         }

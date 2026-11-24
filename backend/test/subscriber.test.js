@@ -2,14 +2,14 @@ const { expect } = require('chai');
 const Subscriber = require('../events/Subscriber');
 
 describe('Subscriber (abstract base class)', () => {
-    it('cannot be instatiated', () => {
+    it('cannot be instantiated', () => {
         expect(() => new Subscriber()).to.throw(
             Error,
             'Cannot instantiate Subscriber class'
         );
     });
 
-    it('thorws if a subclass does not implement update()', async () => {
+    it('throws if a subclass does not implement update()', async () => {
         class IncompleteClass extends Subscriber {}
         const sub = new IncompleteClass();
         let error;
