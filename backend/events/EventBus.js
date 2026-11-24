@@ -1,9 +1,11 @@
+const Subscriber = require('./Subscriber');
+
 class EventBus {
     static #instance = null;
     #subscribers = new Map();
 
     constructor () {
-        if (EventBus.#instance) throw new Error('Use in getinstance');
+        if (EventBus.#instance) throw new Error('Use getInstance()');
     }
 
     static getInstance () {
@@ -12,8 +14,8 @@ class EventBus {
     }
 
     subscribe (eventName, subscriber) {
-        if (typeof subscriber?.update !== 'function')
-            throw new Error('Subscriber must implement update()');
+        if (!(subscriber instanceof Subscriber))
+            throw new TypeError('subscribe() expects an instance of Subscriber');
 
         if (!this.#subscribers.has(eventName)) {
             this.#subscribers.set(eventName, new Set());

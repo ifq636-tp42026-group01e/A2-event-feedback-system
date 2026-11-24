@@ -7,7 +7,7 @@ class Subscriber {
     }
 
     async update(payload) {
-        throw new Error(`${this.constructor.name} must be implement update()`)
+        throw new Error(`${this.constructor.name} must implement update()`)
     }
 
 }
