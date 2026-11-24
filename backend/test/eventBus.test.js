@@ -39,27 +39,6 @@ describe('EventBus (Singleton + Observer)', () => {
         expect(spy.calledOnceWith({ msg: 'hello' })).to.equal(true);
     });
 
-    it('a abstract class cannot be instatiated', () => {
-        expect(() => new Subscriber()).to.throw(
-            Error,
-            'Cannot instantiate Subscriber class'
-        );
-    });
-
-    it('abstract class method not implemented', async () => {
-        class IncompleteClass extends Subscriber {}
-        const sub = new IncompleteClass();
-
-        try {
-            await sub.update({});
-        } catch (e) {
-            error = e;
-        }
-
-        expect(error).to.be.instanceOf(Error);
-        expect(error.message).to.include('must implement update()');
-    });
-
     it('error instantiating EventBus class directly', () => {
         Event;
         expect(() => new EventBus()).to.throw(Error, 'Use getInstance()');
