@@ -7,7 +7,7 @@ const { afterEach } = require('mocha');
 describe('EventBus (Singleton + Observer)', () => {
     afterEach(() => sinon.restore());
 
-    it('rejects an values that are not Subscriber instance', () => {
+    it('rejects values that are not Subscriber instance', () => {
         const bus = EventBus.getInstance();
         const fake = { update () {} };
 
@@ -44,7 +44,7 @@ describe('EventBus (Singleton + Observer)', () => {
         expect(() => new EventBus()).to.throw(Error, 'Use getInstance()');
     });
 
-    it('notifies every subscribers of the same event', async () => {
+    it('notifies every subscriber of the same event', async () => {
         class SpyA extends Subscriber {
             async update () {}
         }
