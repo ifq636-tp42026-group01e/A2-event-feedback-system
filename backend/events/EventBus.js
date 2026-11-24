@@ -30,16 +30,6 @@ class EventBus {
             return;
         }
 
-        // for (const subscriber of subscribers) {
-        //     try {
-        //         await subscriber.update(payload);
-        //     } catch (error) {
-        //         console.error(
-        //             `[EventBus] ${eventName} subscriber failed:`,
-        //             error.message
-        //         );
-        //     }
-        // }
         const results = await Promise.allSettled(
             [...subscribers].map(async subscriber => subscriber.update(payload))
         );
