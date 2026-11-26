@@ -1,4 +1,9 @@
 const Subscriber = require('./Subscriber');
+/**
+ * Design pattern: Observer (Subject) + Singleton
+ * Requirement:  FR-N2, NFR-N1 (Jira: IFQ636A2-2, IFQ636A2-8)
+ * Publishes domain events to registered Subscribers; one shared instance per process.
+ */
 
 class EventBus {
     static #instance = null;
