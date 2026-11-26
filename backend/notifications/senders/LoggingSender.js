@@ -6,7 +6,7 @@ class LoggingSender extends SenderDecorator {
         try {
             const result = await super.send(notification);
             console.log(
-                `[LoggingSender] sent ${notification.getType()} tp ${notification.getRecipient()} in ${
+                `[LoggingSender] sent ${notification.getType()} to ${notification.getRecipient()} in ${
                     Date.now() - start
                 }ms`
             );
