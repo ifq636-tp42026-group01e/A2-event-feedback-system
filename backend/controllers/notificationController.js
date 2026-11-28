@@ -30,4 +30,34 @@ const getUnreadCount = async (req, res) => {
     }
 };
 
-module.exports = { getMyNotifications, getUnreadCount };
+const markAsRead = async (req, res) => {
+    try {
+        const { notificationId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(notificationId)) {
+            return res.status(404).json({
+                message: 'Notification not found'
+            });
+        }
+        const notification = await Notification.findById(notificationId);
+
+        if (!notification) {
+            return res.status(404).json({ message: 'Notification not found' });
+        } else if (
+            notification.recipient.toString() !== req.user._id.toString()
+        ) {
+            return res.status(403).json({
+                message: 'You can only update your own notifications'
+            });
+        }
+        if (!notification.read) {
+            notification.read = true;
+            await notification.save();
+        }
+        return res.status(200).json(notification);
+    } catch (error) {
+        return res.status(500).json({ message: error.message });
+    }
+};
+
+module.exports = { getMyNotifications, getUnreadCount, markAsRead };
