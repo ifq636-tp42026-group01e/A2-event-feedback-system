@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const EventBus = require('../events/EventBus');
 const Notification = require('../models/Notification');
 
 const getMyNotifications = async (req, res) => {
