@@ -8,6 +8,7 @@ const {
 } = require('../controllers/notificationController');
 const { afterEach } = require('mocha');
 const mongoose = require('mongoose');
+
 const NOTIFICATION_TYPES = require('../notifications/notificationTypes');
 
 const mockRes = () => {
@@ -141,8 +142,102 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
             await markAsRead(req, res);
 
             expect(res.status.calledWith(500)).to.equal(true);
-            expect(res.json.calledWith({message: 'Database failed'})).to.equal(true);
+            expect(
+                res.json.calledWith({ message: 'Database failed' })
+            ).to.equal(true);
             expect(findStub.calledOnce).to.equal(true);
+        });
+    });
+
+    describe('getMyNotifications()', () => {
+        it('returns user notifications, newest first', async () => {
+            const fakeNotification = [
+                {
+                    _id: 'n1',
+                    recipient: req.user._id,
+                    type: NOTIFICATION_TYPES,
+                    message: 'New Feedback Test 1',
+                    read: false
+                },
+                {
+                    _id: 'n2',
+                    recipient: req.user._id,
+                    type: NOTIFICATION_TYPES,
+                    message: 'New Feedback Test 2',
+                    read: false
+                }
+            ];
+
+            const query = mockQuery(fakeNotification);
+            const findStub = sinon.stub(Notification, 'find').returns(query);
+
+            await getMyNotifications(req, res);
+            expect(
+                findStub.calledOnceWith({ recipient: req.user._id })
+            ).to.equal(true);
+
+            expect(query.sort.calledWith({ createdAt: -1 })).to.equal(true);
+            expect(query.limit.calledWith(50)).to.equal(true);
+            expect(query.populate.calledWith('event', 'title')).to.equal(true);
+            expect(query.lean.calledOnce).to.equal(true);
+
+            expect(res.status.called).to.equal(false);
+            expect(res.json.calledWith(fakeNotification)).to.equal(true);
+        });
+
+        it('returns 500 when database fails', async () => {
+            const query = mockQuery();
+            query.lean = sinon.stub().rejects(new Error('Database failed'));
+            const findStub = sinon.stub(Notification, 'find').returns(query);
+
+            await getMyNotifications(req, res);
+
+            expect(res.status.calledWith(500)).to.equal(true);
+            expect(findStub.calledWith({ recipient: req.user._id })).to.equal(
+                true
+            );
+            expect(
+                res.json.calledWith({ message: 'Database failed' })
+            ).to.equal(true);
+            expect(findStub.calledOnce).to.equal(true);
+        });
+    });
+
+    describe('getUnreadCount()', () => {
+        it('returns unread notifications for the user', async () => {
+            const findStub = sinon
+                .stub(Notification, 'countDocuments')
+                .resolves(3);
+
+            await getUnreadCount(req, res);
+            expect(
+                findStub.calledOnceWith({
+                    recipient: req.user._id,
+                    read: false
+                })
+            ).to.equal(true);
+            expect(res.json.calledWith({ count: 3 })).to.equal(true);
+            expect(res.status.called).to.equal(false);
+        });
+
+        it('returns 500 when database fails', async () => {
+            const countStub = sinon
+                .stub(Notification, 'countDocuments')
+                .rejects(new Error('Database failed'));
+
+            await getUnreadCount(req, res);
+
+            expect(res.status.calledWith(500)).to.equal(true);
+            expect(
+                countStub.calledOnceWith({
+                    recipient: req.user._id,
+                    read: false
+                })
+            ).to.equal(true);
+            expect(
+                res.json.calledWith({ message: 'Database failed' })
+            ).to.equal(true);
+            expect(countStub.calledOnce).to.equal(true);
         });
     });
 });
