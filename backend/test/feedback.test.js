@@ -14,9 +14,12 @@ const makeRes = () => ({
     json: sinon.spy(),
 });
 
+// User document has both _id and id
+const makeUser = (id) => ({ _id: new mongoose.Types.ObjectId(id), id });
+
 describe('SubmitFeedback Function Test', () => {
     const req = {
-        user: { _id: new mongoose.Types.ObjectId() },
+        user: makeUser(new mongoose.Types.ObjectId().toString()),
         body: {
             eventId: new mongoose.Types.ObjectId().toString(),
             rating: 4,
@@ -94,7 +97,7 @@ describe('UpdateFeedback and DeleteFeedback Function Test', () => {
 
     const makeReq = (userId) => ({
         params: { id: new mongoose.Types.ObjectId().toString() },
-        user: { id: userId },
+        user: makeUser(userId),
         body,
     });
 
@@ -149,5 +152,26 @@ describe('UpdateFeedback and DeleteFeedback Function Test', () => {
 
         expect(res.status.calledWith(403)).to.be.true;
         expect(feedback.deleteOne.called).to.be.false;
+    });
+
+    it('should return 403 when deleting after feedback has closed', async () => {
+        const feedback = stubFeedback(false);
+        const res = makeRes();
+
+        await deleteFeedback(makeReq(ownerId), res);
+
+        expect(res.status.calledWith(403)).to.be.true;
+        expect(feedback.deleteOne.called).to.be.false;
+    });
+
+    it('should return 404 when deleting feedback that does not exist', async () => {
+        sinon.stub(Feedback, 'findById').returns({
+            populate: sinon.stub().resolves(null),
+        });
+        const res = makeRes();
+
+        await deleteFeedback(makeReq(ownerId), res);
+
+        expect(res.status.calledWith(404)).to.be.true;
     });
 });
