@@ -9,6 +9,10 @@ const {
     deleteFeedback,
 } = require('../controllers/feedbackController');
 const { protect, requireRole } = require('../middleware/authMiddleware');
+const { apiLimiter } = require('../middleware/rateLimiter');
+
+// rate limit every route in this router (runs before protect)
+router.use(apiLimiter);
 
 router.post('/', protect, requireRole('attendee'), submitFeedback);
 router.get('/mine', protect, requireRole('attendee'), getMyFeedback);
