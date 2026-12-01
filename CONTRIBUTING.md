@@ -77,6 +77,7 @@ This way your Jira ticket will have commits, branch, and PR.
 - Make sure no secrets or `.env` files are included
 - Update the README (Setup, Architecture or Known Limitations) if your change affects it
 - Update the Postman collection if you touched an endpoint
+- New routers need `router.use(apiLimiter)` at the top (from `middleware/rateLimiter.js`), otherwise CodeQL fails the PR.
 
 ## Pull requests
 
