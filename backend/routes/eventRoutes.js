@@ -10,6 +10,11 @@ const {
     getEventResults,
 } = require('../controllers/eventController');
 const { protect, requireRole } = require('../middleware/authMiddleware');
+const { apiLimiter } = require('../middleware/rateLimiter');
+
+// rate limit every route in this router
+// this runs before protect auth middleware
+router.use(apiLimiter);
 
 router.post('/', protect, requireRole('organiser'), createEvent);
 router.get('/mine', protect, requireRole('organiser'), getMyEvents);
