@@ -11,7 +11,7 @@ Continuing from A1 - Commits follow [Conventional Commits](https://www.conventio
     - `MONGO_URI`: provided by Xander
         - If having access issues, your IP probably needs to be added to the whitelist
         - `MONGO_URI` should never be pointed to the prod db
-    - `JWT_SECRET`:  any random long string
+    - `JWT_SECRET`: any random long string
         - or generate:
           `openssl rand -base64 32`
     - Seed logins (`ORGANISER_*`, `ATTENDEE_*`): use the shared test values from OneDrive so everyone tests with the same accounts. Don't put them in `.env.example`
@@ -29,13 +29,14 @@ Continuing from A1 - Commits follow [Conventional Commits](https://www.conventio
 
 - `main` is protected, all changes go through a PR.
 - Branch off `main` and name it after the Jira ticket:
-  
-  eg
+
+    eg
     - `feature/A2-01-short-description`
     - `fix/A2-02-short-description`
     - `docs/A2-03-short-description`
     - `test/A2-04-short-description`
     - `chore/A2-05-short-description`
+
 - Pull the latest `main` before starting a new branch.
 
 ## Commits
@@ -76,6 +77,7 @@ This way your Jira ticket will have commits, branch, and PR.
 - Make sure no secrets or `.env` files are included
 - Update the README (Setup, Architecture or Known Limitations) if your change affects it
 - Update the Postman collection if you touched an endpoint
+- New routers need `router.use(apiLimiter)` at the top (from `middleware/rateLimiter.js`), otherwise CodeQL fails the PR.
 
 ## Pull requests
 
