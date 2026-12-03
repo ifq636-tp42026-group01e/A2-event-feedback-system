@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { createRoleUser } = require('../roles/userFactory');
 
 const protect = async (req, res, next) => {
     let token;
@@ -31,6 +32,17 @@ const protect = async (req, res, next) => {
         return res
             .status(401)
             .json({ message: 'Not authorized, user not found' });
+    }
+
+    // role object for permission checks
+    // req.user is left as the mongoose document (all fields, .save() etc.) so existing controllers don't break
+    // req.roleUser only has the basic fields + permission methods like canEditEvent()
+    try {
+        req.roleUser = createRoleUser(req.user);
+    } catch (error) {
+        return res
+            .status(403)
+            .json({ message: 'Not authorized, unknown role' });
     }
 
     // errors after try/catch block aren't reported as a bad token
