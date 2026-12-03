@@ -4,7 +4,7 @@ const Notification = require('../models/Notification');
 const getMyNotifications = async (req, res) => {
     try {
         const notifications = await Notification.find({
-            recipient: req.user._id
+            recipient: req.user._id,
         })
             .sort({ createdAt: -1 })
             .limit(50)
@@ -21,7 +21,7 @@ const getUnreadCount = async (req, res) => {
     try {
         const count = await Notification.countDocuments({
             recipient: req.user._id,
-            read: false
+            read: false,
         });
         return res.json({ count });
     } catch (error) {
@@ -35,18 +35,16 @@ const markAsRead = async (req, res) => {
 
         if (!mongoose.Types.ObjectId.isValid(notificationId)) {
             return res.status(404).json({
-                message: 'Notification not found'
+                message: 'Notification not found',
             });
         }
         const notification = await Notification.findById(notificationId);
 
         if (!notification) {
             return res.status(404).json({ message: 'Notification not found' });
-        } else if (
-            notification.recipient.toString() !== req.user._id.toString()
-        ) {
+        } else if (!notification.recipient.equals(req.user._id)) {
             return res.status(403).json({
-                message: 'You can only update your own notifications'
+                message: 'You can only update your own notifications',
             });
         }
         if (!notification.read) {
