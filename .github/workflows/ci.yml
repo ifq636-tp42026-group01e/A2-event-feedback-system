@@ -41,3 +41,22 @@ jobs:
 
             - name: Check for high/critical vulnerabilities
               run: npm audit --omit=dev --audit-level=high
+
+    secret-scan:
+        runs-on: ubuntu-latest
+        # write lets gitleaks comment on the PR instead of having to view the action logs
+        permissions:
+            contents: read
+            pull-requests: write
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6
+              with:
+                  fetch-depth: 0
+
+            # GITLEAKS_LICENSE is needed because the repo is in an org
+            - name: Scan for secrets
+              uses: gitleaks/gitleaks-action@v3
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

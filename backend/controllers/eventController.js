@@ -47,7 +47,7 @@ const createEvent = async (req, res) => {
 // only the logged in organisers events
 const getMyEvents = async (req, res) => {
     try {
-        const events = await Event.find({ organiser: req.user.id }).sort({
+        const events = await Event.find({ organiser: req.user._id }).sort({
             startDate: -1,
         });
         res.json(events);
@@ -84,8 +84,7 @@ const getEventById = async (req, res) => {
         // drafts only visible to organiser
         if (
             !event ||
-            (event.status === 'draft' &&
-                event.organiser.toString() !== req.user.id)
+            (event.status === 'draft' && !event.organiser.equals(req.user._id))
         ) {
             return res.status(404).json({ message: 'Event not found' });
         }
@@ -109,7 +108,7 @@ const updateEventStatus = async (req, res) => {
             return res.status(404).json({ message: 'Event not found' });
         }
 
-        if (event.organiser.toString() !== req.user.id) {
+        if (!event.organiser.equals(req.user._id)) {
             return res
                 .status(403)
                 .json({ message: 'You can only change your own events' });
@@ -150,7 +149,7 @@ const getEventResults = async (req, res) => {
             return res.status(404).json({ message: 'Event not found' });
         }
 
-        if (event.organiser.toString() !== req.user.id) {
+        if (!event.organiser.equals(req.user._id)) {
             return res.status(403).json({
                 message: 'You can only view results for your own events',
             });
