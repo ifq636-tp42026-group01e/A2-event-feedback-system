@@ -218,7 +218,7 @@ submitFeedback
 
 The backend is split into models, controllers, and routes.
 
-- **Models:** `User` (role is `organiser` or `attendee`), `Event` (status `draft` / `open` / `closed`), `Feedback` (linked to an event and a user).
+- **Models:** `User` (role is `admin`, `organiser` or `attendee`), `Event` (status `draft` / `open` / `closed`), `Feedback` (linked to an event and a user).
 - **Routes:** `/api/auth`, `/api/events`, `/api/feedback`, `/api/health` (for ALB)
 - **Middleware:** `protect` checks the JWT, `requireRole` limits a route to organisers or attendees.
 
