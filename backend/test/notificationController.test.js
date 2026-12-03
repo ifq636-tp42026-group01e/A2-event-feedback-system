@@ -4,7 +4,7 @@ const Notification = require('../models/Notification');
 const {
     getMyNotifications,
     getUnreadCount,
-    markAsRead
+    markAsRead,
 } = require('../controllers/notificationController');
 const { afterEach } = require('mocha');
 const mongoose = require('mongoose');
@@ -18,11 +18,11 @@ const mockRes = () => {
     return res;
 };
 
-const mockQuery = result => ({
+const mockQuery = (result) => ({
     sort: sinon.stub().returnsThis(),
     limit: sinon.stub().returnsThis(),
     populate: sinon.stub().returnsThis(),
-    lean: sinon.stub().returns(result)
+    lean: sinon.stub().returns(result),
 });
 
 describe('notificationController (FR-N4, IFQ636A2-3)', () => {
@@ -46,7 +46,7 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
 
             expect(res.status.calledWith(404)).to.equal(true);
             expect(
-                res.json.calledWith({ message: 'Notification not found' })
+                res.json.calledWith({ message: 'Notification not found' }),
             ).to.equal(true);
             expect(findStub.called).to.equal(false);
         });
@@ -59,7 +59,7 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
 
             expect(res.status.calledWith(404)).to.equal(true);
             expect(
-                res.json.calledWith({ message: 'Notification not found' })
+                res.json.calledWith({ message: 'Notification not found' }),
             ).to.equal(true);
             expect(findStub.calledOnce).to.equal(true);
         });
@@ -71,7 +71,7 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
                 recipient: mongoose.Types.ObjectId(),
                 event: req.params.notificationId,
                 read: false,
-                save: sinon.stub().resolves()
+                save: sinon.stub().resolves(),
             };
             const findStub = sinon
                 .stub(Notification, 'findById')
@@ -82,8 +82,8 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
             expect(res.status.calledWith(403)).to.equal(true);
             expect(
                 res.json.calledWith({
-                    message: 'You can only update your own notifications'
-                })
+                    message: 'You can only update your own notifications',
+                }),
             ).to.equal(true);
             expect(findStub.calledOnce).to.equal(true);
             expect(fakeDocument.save.called).to.equal(false);
@@ -96,7 +96,7 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
             const fakeDocument = {
                 recipient: req.user._id,
                 read: false,
-                save: sinon.stub().resolves()
+                save: sinon.stub().resolves(),
             };
             const findStub = sinon
                 .stub(Notification, 'findById')
@@ -117,7 +117,7 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
             const fakeDocument = {
                 recipient: req.user._id,
                 read: true,
-                save: sinon.stub().resolves()
+                save: sinon.stub().resolves(),
             };
             const findStub = sinon
                 .stub(Notification, 'findById')
@@ -143,7 +143,7 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
 
             expect(res.status.calledWith(500)).to.equal(true);
             expect(
-                res.json.calledWith({ message: 'Database failed' })
+                res.json.calledWith({ message: 'Database failed' }),
             ).to.equal(true);
             expect(findStub.calledOnce).to.equal(true);
         });
@@ -157,15 +157,15 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
                     recipient: req.user._id,
                     type: NOTIFICATION_TYPES,
                     message: 'New Feedback Test 1',
-                    read: false
+                    read: false,
                 },
                 {
                     _id: 'n2',
                     recipient: req.user._id,
                     type: NOTIFICATION_TYPES,
                     message: 'New Feedback Test 2',
-                    read: false
-                }
+                    read: false,
+                },
             ];
 
             const query = mockQuery(fakeNotification);
@@ -173,7 +173,7 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
 
             await getMyNotifications(req, res);
             expect(
-                findStub.calledOnceWith({ recipient: req.user._id })
+                findStub.calledOnceWith({ recipient: req.user._id }),
             ).to.equal(true);
 
             expect(query.sort.calledWith({ createdAt: -1 })).to.equal(true);
@@ -194,10 +194,10 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
 
             expect(res.status.calledWith(500)).to.equal(true);
             expect(findStub.calledWith({ recipient: req.user._id })).to.equal(
-                true
+                true,
             );
             expect(
-                res.json.calledWith({ message: 'Database failed' })
+                res.json.calledWith({ message: 'Database failed' }),
             ).to.equal(true);
             expect(findStub.calledOnce).to.equal(true);
         });
@@ -213,8 +213,8 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
             expect(
                 findStub.calledOnceWith({
                     recipient: req.user._id,
-                    read: false
-                })
+                    read: false,
+                }),
             ).to.equal(true);
             expect(res.json.calledWith({ count: 3 })).to.equal(true);
             expect(res.status.called).to.equal(false);
@@ -231,11 +231,11 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
             expect(
                 countStub.calledOnceWith({
                     recipient: req.user._id,
-                    read: false
-                })
+                    read: false,
+                }),
             ).to.equal(true);
             expect(
-                res.json.calledWith({ message: 'Database failed' })
+                res.json.calledWith({ message: 'Database failed' }),
             ).to.equal(true);
             expect(countStub.calledOnce).to.equal(true);
         });
