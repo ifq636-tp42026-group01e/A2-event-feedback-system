@@ -17,9 +17,6 @@ class NewFeedbackSubscriber extends Subscriber {
     async update (payload) {
         const notification = NotificationFactory.create(NOTIFICATION_TYPES.NEW_FEEDBACK, payload)
         await this.#sender.send(notification);
-        // console.log(
-        //     `[NewFeedbackSubscriber] New feedback for "${payload.eventTitle}" → notify organiser ${payload.organiserId}`
-        // );
     }
 }
 
