@@ -1,7 +1,7 @@
 const BaseUser = require('./BaseUser');
 
 class Admin extends BaseUser {
-    // admins approve or reject organiser requests (FR-E3)
+    // admins approve or reject organiser requests
     canReviewRequests() {
         return true;
     }
