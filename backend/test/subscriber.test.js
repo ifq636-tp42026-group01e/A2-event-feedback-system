@@ -5,7 +5,7 @@ describe('Subscriber (abstract base class)', () => {
     it('cannot be instantiated', () => {
         expect(() => new Subscriber()).to.throw(
             Error,
-            'Cannot instantiate Subscriber class'
+            'Cannot instantiate Subscriber class',
         );
     });
 

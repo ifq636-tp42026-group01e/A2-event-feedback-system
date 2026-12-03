@@ -120,14 +120,15 @@ describe('submitFeedback()', () => {
         expect(errorStub.calledOnce).to.equal(true);
         expect(createFeedbackStub.calledOnce).to.equal(true);
         expect(publishStub.calledOnce).to.equal(true);
-        expect(errorStub.firstCall.args[0]).to.equal('[EventBus] publish failed:')
+        expect(errorStub.firstCall.args[0]).to.equal(
+            '[EventBus] publish failed:',
+        );
         expect(errorStub.firstCall.args[1]).to.equal('Bus down');
         expect(res.status.calledWith(201)).to.equal(true);
         expect(res.json.calledWith(fakeFeedback)).to.equal(true);
         expect(findOneStub.calledOnce).to.equal(true);
     });
 
-    
     it('still returns 201, with the feedback when publish throws an error (NFR-N1)', async () => {
         const fakeEvent = {
             _id: new mongoose.Types.ObjectId(),
@@ -173,7 +174,9 @@ describe('submitFeedback()', () => {
         expect(errorStub.calledOnce).to.equal(true);
         expect(createFeedbackStub.calledOnce).to.equal(true);
         expect(publishStub.calledOnce).to.equal(true);
-        expect(errorStub.firstCall.args[0]).to.equal('[EventBus] Error publishing feedback submitted')
+        expect(errorStub.firstCall.args[0]).to.equal(
+            '[EventBus] Error publishing feedback submitted',
+        );
         expect(errorStub.firstCall.args[1]).to.equal('Bus down');
         expect(res.status.calledWith(201)).to.equal(true);
         expect(res.json.calledWith(fakeFeedback)).to.equal(true);

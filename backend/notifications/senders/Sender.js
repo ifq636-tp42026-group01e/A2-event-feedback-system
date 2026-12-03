@@ -1,6 +1,6 @@
 class Sender {
-    constructor () {
-        if(new.target === Sender) {
+    constructor() {
+        if (new.target === Sender) {
             throw new Error('Cannot instantiate Sender class');
         }
     }
@@ -10,4 +10,4 @@ class Sender {
     }
 }
 
-module.exports = Sender
+module.exports = Sender;

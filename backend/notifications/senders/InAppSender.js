@@ -1,10 +1,9 @@
-const Notification = require('../../models/Notification')
-const Sender = require('./Sender')
+const Notification = require('../../models/Notification');
+const Sender = require('./Sender');
 
 class InAppSender extends Sender {
-
     constructor() {
-        super()
+        super();
     }
 
     async send(notification) {

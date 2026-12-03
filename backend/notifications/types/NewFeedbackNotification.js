@@ -2,16 +2,15 @@ const BaseNotification = require('../BaseNotification');
 const NOTIFICATION_TYPES = require('../notificationTypes');
 
 class NewFeedbackNotification extends BaseNotification {
-
-    constructor (payload) {
+    constructor(payload) {
         super(payload);
     }
 
-    getRecipient () {
+    getRecipient() {
         return this.payload.organiserId;
     }
 
-    buildMessage () {
+    buildMessage() {
         const { eventTitle, anonymous } = this.payload;
 
         return anonymous
@@ -19,7 +18,7 @@ class NewFeedbackNotification extends BaseNotification {
             : `New feedback received for "${eventTitle}"`;
     }
 
-    getType () {
+    getType() {
         return NOTIFICATION_TYPES.NEW_FEEDBACK;
     }
 }

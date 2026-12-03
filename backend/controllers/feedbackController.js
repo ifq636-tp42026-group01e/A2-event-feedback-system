@@ -56,17 +56,17 @@ const submitFeedback = async (req, res) => {
             return res.status(403).json({
                 message: 'Feedback for this event is closed',
                 status: event.status,
-                closesAt: event.closesAt
+                closesAt: event.closesAt,
             });
         }
 
         const existing = await Feedback.findOne({
             event: event._id,
-            user: req.user._id
+            user: req.user._id,
         });
         if (existing) {
             return res.status(409).json({
-                message: "You've already left feedback for this event"
+                message: "You've already left feedback for this event",
             });
         }
 
@@ -77,7 +77,7 @@ const submitFeedback = async (req, res) => {
             metExpectations,
             workedWell,
             improve,
-            anonymous: anonymous === true
+            anonymous: anonymous === true,
         });
         publishFeedbackSubmitted(event, feedback);
         res.status(201).json(feedback);
@@ -85,7 +85,7 @@ const submitFeedback = async (req, res) => {
         // catches a double submit that gets past findOne
         if (error.code === 11000) {
             return res.status(409).json({
-                message: "You've already left feedback for this event"
+                message: "You've already left feedback for this event",
             });
         }
         res.status(500).json({ message: error.message });
@@ -101,10 +101,10 @@ const getMyFeedback = async (req, res) => {
             .sort({ _id: -1 });
 
         // the page uses these to enable or disable Edit/Delete
-        const result = feedback.map(item => ({
+        const result = feedback.map((item) => ({
             ...item.toJSON(),
             feedbackOpen: item.event.isFeedbackOpen(),
-            closesAt: item.event.closesAt
+            closesAt: item.event.closesAt,
         }));
 
         res.json(result);
@@ -122,7 +122,7 @@ const getFeedbackById = async (req, res) => {
     try {
         const feedback = await Feedback.findById(req.params.id).populate(
             'event',
-            'title startDate endDate status location'
+            'title startDate endDate status location',
         );
 
         if (!feedback) {
@@ -137,7 +137,7 @@ const getFeedbackById = async (req, res) => {
         res.json({
             ...feedback.toJSON(),
             feedbackOpen: feedback.event.isFeedbackOpen(),
-            closesAt: feedback.event.closesAt
+            closesAt: feedback.event.closesAt,
         });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -160,7 +160,7 @@ const updateFeedback = async (req, res) => {
 
     try {
         const feedback = await Feedback.findById(req.params.id).populate(
-            'event'
+            'event',
         );
 
         if (!feedback) {
@@ -175,7 +175,7 @@ const updateFeedback = async (req, res) => {
             return res.status(403).json({
                 message: 'Feedback for this event is closed',
                 status: feedback.event.status,
-                closesAt: feedback.event.closesAt
+                closesAt: feedback.event.closesAt,
             });
         }
 
@@ -200,7 +200,7 @@ const deleteFeedback = async (req, res) => {
 
     try {
         const feedback = await Feedback.findById(req.params.id).populate(
-            'event'
+            'event',
         );
 
         if (!feedback) {
@@ -215,7 +215,7 @@ const deleteFeedback = async (req, res) => {
             return res.status(403).json({
                 message: 'Feedback for this event is closed',
                 status: feedback.event.status,
-                closesAt: feedback.event.closesAt
+                closesAt: feedback.event.closesAt,
             });
         }
 
@@ -237,15 +237,15 @@ const publishFeedbackSubmitted = async (event, feedback) => {
                 eventId: event._id.toString(),
                 eventTitle: event.title,
                 organiserId: event.organiser.toString(),
-                anonymous: feedback.anonymous
+                anonymous: feedback.anonymous,
             })
-            .catch(err =>
-                console.error('[EventBus] publish failed:', err.message)
+            .catch((err) =>
+                console.error('[EventBus] publish failed:', err.message),
             );
     } catch (error) {
         console.error(
             '[EventBus] Error publishing feedback submitted',
-            error.message
+            error.message,
         );
     }
 };
@@ -255,5 +255,5 @@ module.exports = {
     getMyFeedback,
     getFeedbackById,
     updateFeedback,
-    deleteFeedback
+    deleteFeedback,
 };

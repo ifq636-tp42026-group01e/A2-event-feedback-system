@@ -9,18 +9,20 @@ class EventBus {
     static #instance = null;
     #subscribers = new Map();
 
-    constructor () {
+    constructor() {
         if (EventBus.#instance) throw new Error('Use getInstance()');
     }
 
-    static getInstance () {
+    static getInstance() {
         if (!EventBus.#instance) EventBus.#instance = new EventBus();
         return EventBus.#instance;
     }
 
-    subscribe (eventName, subscriber) {
+    subscribe(eventName, subscriber) {
         if (!(subscriber instanceof Subscriber))
-            throw new TypeError('subscribe() expects an instance of Subscriber');
+            throw new TypeError(
+                'subscribe() expects an instance of Subscriber',
+            );
 
         if (!this.#subscribers.has(eventName)) {
             this.#subscribers.set(eventName, new Set());
@@ -28,7 +30,7 @@ class EventBus {
         this.#subscribers.get(eventName).add(subscriber);
     }
 
-    async publish (eventName, payload) {
+    async publish(eventName, payload) {
         const subscribers = this.#subscribers.get(eventName);
 
         if (!subscribers) {
@@ -36,14 +38,16 @@ class EventBus {
         }
 
         const results = await Promise.allSettled(
-            [...subscribers].map(async subscriber => subscriber.update(payload))
+            [...subscribers].map(async (subscriber) =>
+                subscriber.update(payload),
+            ),
         );
 
-        results.forEach(result => {
+        results.forEach((result) => {
             if (result.status === 'rejected') {
                 console.error(
                     `[EventBus] ${eventName} subscriber failed:`,
-                    result.reason?.message
+                    result.reason?.message,
                 );
             }
         });

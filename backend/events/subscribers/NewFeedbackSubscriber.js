@@ -7,15 +7,18 @@ const RetryingSender = require('../../notifications/senders/RetryingSender');
 
 class NewFeedbackSubscriber extends Subscriber {
     #sender = null;
-    constructor (
-        sender = new RetryingSender(new LoggingSender(new InAppSender()))
+    constructor(
+        sender = new RetryingSender(new LoggingSender(new InAppSender())),
     ) {
         super();
         this.#sender = sender;
     }
 
-    async update (payload) {
-        const notification = NotificationFactory.create(NOTIFICATION_TYPES.NEW_FEEDBACK, payload)
+    async update(payload) {
+        const notification = NotificationFactory.create(
+            NOTIFICATION_TYPES.NEW_FEEDBACK,
+            payload,
+        );
         await this.#sender.send(notification);
     }
 }

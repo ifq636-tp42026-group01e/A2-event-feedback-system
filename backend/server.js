@@ -3,7 +3,7 @@ const dotenv = require('dotenv');
 const cors = require('cors');
 // const connectDB = require('./config/db');
 const Database = require('./config/Database');
-const registerSubscribers = require('./events/registerSubscriber')
+const registerSubscribers = require('./events/registerSubscriber');
 
 dotenv.config();
 
@@ -18,12 +18,12 @@ app.use('/api/feedback', require('./routes/feedbackRoutes'));
 // Export the app object for testing
 if (require.main === module) {
     const PORT = process.env.PORT || 5001;
-    registerSubscribers()
+    registerSubscribers();
     // If the file is run directly, start the server
     Database.getInstance()
         .connect(process.env.MONGO_URI)
         .then(() => console.log('MongoDB connected successfully'))
-        .catch(error => {
+        .catch((error) => {
             console.error('MongoDB connection error:', error.message);
             process.exit(1);
         });

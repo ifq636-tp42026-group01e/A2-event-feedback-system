@@ -1,24 +1,24 @@
 class BaseNotification {
-    constructor (payload) {
+    constructor(payload) {
         if (new.target === BaseNotification) {
             throw new Error('Cannot instantiate BaseNotification class');
         }
         this.payload = payload;
     }
 
-    getRecipient () {
+    getRecipient() {
         throw new Error(`${this.constructor.name} must implement method()`);
     }
 
-    buildMessage () {
+    buildMessage() {
         throw new Error(`${this.constructor.name} must implement method()`);
     }
 
-    getType () {
+    getType() {
         throw new Error(`${this.constructor.name} must implement method()`);
     }
 
-    toDocument () {
+    toDocument() {
         return {
             recipient: this.getRecipient(),
             type: this.getType(),

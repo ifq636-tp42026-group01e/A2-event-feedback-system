@@ -9,15 +9,15 @@ describe('EventBus (Singleton + Observer)', () => {
 
     it('rejects values that are not Subscriber instance', () => {
         const bus = EventBus.getInstance();
-        const fake = { update () {} };
+        const fake = { update() {} };
 
         expect(() => bus.subscribe('test.noSubscriber', fake)).to.throw(
             TypeError,
-            'subscribe() expects an instance of Subscriber'
+            'subscribe() expects an instance of Subscriber',
         );
         expect(() => bus.subscribe('test.invalid', {})).to.throw(
             TypeError,
-            'subscribe() expects an instance of Subscriber'
+            'subscribe() expects an instance of Subscriber',
         );
         expect(() => bus.subscribe('test.invalid', null)).to.throw(TypeError);
     });
@@ -28,7 +28,7 @@ describe('EventBus (Singleton + Observer)', () => {
 
     it('calls update() on a subscriber with the published payload', async () => {
         class Spy extends Subscriber {
-            async update () {}
+            async update() {}
         }
         const sub = new Spy();
         const spy = sinon.spy(sub, 'update');
@@ -46,10 +46,10 @@ describe('EventBus (Singleton + Observer)', () => {
 
     it('notifies every subscriber of the same event', async () => {
         class SpyA extends Subscriber {
-            async update () {}
+            async update() {}
         }
         class SpyB extends Subscriber {
-            async update () {}
+            async update() {}
         }
         const subA = new SpyA();
         const subB = new SpyB();
@@ -67,12 +67,12 @@ describe('EventBus (Singleton + Observer)', () => {
 
     it('a failing subscriber will not stop publishing to other subscribers', async () => {
         class FailingSubscriber extends Subscriber {
-            update () {
+            update() {
                 throw new Error('boom');
             }
         }
         class WorkingSubscriber extends Subscriber {
-            async update () {}
+            async update() {}
         }
         const failing = new FailingSubscriber();
         const working = new WorkingSubscriber();
@@ -100,7 +100,7 @@ describe('EventBus (Singleton + Observer)', () => {
 
     it('does not notify subscribers of a different event', async () => {
         class TestSubscriber extends Subscriber {
-            update () {}
+            update() {}
         }
 
         const subEventSubA = new TestSubscriber();
