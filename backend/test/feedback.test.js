@@ -84,7 +84,7 @@ describe('UpdateFeedback and DeleteFeedback Function Test', () => {
     // Feedback.findById(id).populate('event') stub
     const stubFeedback = (open) => {
         const feedback = {
-            user: ownerId,
+            user: new mongoose.Types.ObjectId(ownerId),
             event: { isFeedbackOpen: () => open },
             save: sinon.stub().resolves(),
             deleteOne: sinon.stub().resolves(),

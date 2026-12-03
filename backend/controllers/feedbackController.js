@@ -126,7 +126,7 @@ const getFeedbackById = async (req, res) => {
         if (!feedback) {
             return res.status(404).json({ message: 'Feedback not found' });
         }
-        if (feedback.user.toString() !== req.user.id) {
+        if (!feedback.user.equals(req.user._id)) {
             return res
                 .status(403)
                 .json({ message: 'You can only view your own feedback' });
@@ -164,7 +164,7 @@ const updateFeedback = async (req, res) => {
         if (!feedback) {
             return res.status(404).json({ message: 'Feedback not found' });
         }
-        if (feedback.user.toString() !== req.user.id) {
+        if (!feedback.user.equals(req.user._id)) {
             return res
                 .status(403)
                 .json({ message: 'You can only edit your own feedback' });
@@ -204,7 +204,7 @@ const deleteFeedback = async (req, res) => {
         if (!feedback) {
             return res.status(404).json({ message: 'Feedback not found' });
         }
-        if (feedback.user.toString() !== req.user.id) {
+        if (!feedback.user.equals(req.user._id)) {
             return res
                 .status(403)
                 .json({ message: 'You can only delete your own feedback' });
