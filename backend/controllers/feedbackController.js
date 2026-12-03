@@ -1,8 +1,9 @@
 const mongoose = require('mongoose');
 const Feedback = require('../models/Feedback');
 const Event = require('../models/Event');
-
+const EventBus = require('../events/EventBus');
 const MAX_LENGTH = 500;
+const EVENT_NAMES = require('../events/eventNames');
 
 // same rules for submitting and editing
 const validateFeedback = ({ rating, metExpectations, workedWell, improve }) => {
@@ -78,6 +79,7 @@ const submitFeedback = async (req, res) => {
             improve,
             anonymous: anonymous === true,
         });
+        publishFeedbackSubmitted(event, feedback);
         res.status(201).json(feedback);
     } catch (error) {
         // catches a double submit that gets past findOne
@@ -221,6 +223,30 @@ const deleteFeedback = async (req, res) => {
         res.json({ message: 'Feedback deleted', id: req.params.id });
     } catch (error) {
         res.status(500).json({ message: error.message });
+    }
+};
+
+// FR-N2 / NFR-N1 (Jira: IFQ636A2-2, IFQ636A2-8)
+// Fire-and-forget: a notification problem must never change the feedback response.
+// try/catch covers errors while BUILDING the payload; .catch covers errors INSIDE publish.
+const publishFeedbackSubmitted = async (event, feedback) => {
+    try {
+        EventBus.getInstance()
+            .publish(EVENT_NAMES.FEEDBACK_SUBMITTED, {
+                feedbackId: feedback._id.toString(),
+                eventId: event._id.toString(),
+                eventTitle: event.title,
+                organiserId: event.organiser.toString(),
+                anonymous: feedback.anonymous,
+            })
+            .catch((err) =>
+                console.error('[EventBus] publish failed:', err.message),
+            );
+    } catch (error) {
+        console.error(
+            '[EventBus] Error publishing feedback submitted',
+            error.message,
+        );
     }
 };
 
