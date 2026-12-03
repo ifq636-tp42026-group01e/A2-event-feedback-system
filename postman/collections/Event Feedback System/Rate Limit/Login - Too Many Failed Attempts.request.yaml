@@ -1,0 +1,32 @@
+$kind: http-request
+url: '{{baseUrl}}/api/auth/login'
+method: POST
+body:
+    type: json
+    content: '{ "email": "nobody@example.com", "password": "wrongpassword1" }'
+scripts:
+    - type: beforeRequest
+      code: |-
+          // RUN THIS FOLDER LAST. After it, login/register return 429 for 15 minutes.
+          // Restart the backend to reset (the counts are kept in memory).
+          // 10 failed logins first, so this request is the 11th
+          for (let i = 0; i < 10; i++) {
+              pm.sendRequest({
+                  url: pm.variables.get('baseUrl') + '/api/auth/login',
+                  method: 'POST',
+                  header: { 'Content-Type': 'application/json' },
+                  body: {
+                      mode: 'raw',
+                      raw: JSON.stringify({ email: 'nobody@example.com', password: 'wrongpassword1' }),
+                  },
+              });
+          }
+      language: text/javascript
+    - type: afterResponse
+      code: |-
+          // NFR-D4 AC3 - more than 10 failed attempts in 15 minutes gets a 429
+          pm.test('returns 429', () => pm.response.to.have.status(429));
+          pm.test('rate limit message', () =>
+              pm.expect(pm.response.json().message).to.eql('Too many failed attempts, please try again later'));
+      language: text/javascript
+order: 1000

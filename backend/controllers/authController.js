@@ -13,10 +13,17 @@ const registerUser = async (req, res) => {
 
     const errors = {};
 
-    if (!name || !name.trim()) errors.name = 'Name is required';
-    if (!email || !email.trim() || !emailRegex.test(email.trim()))
+    // each field has to be a string, so an object is rejected before it is queried
+    if (typeof name !== 'string' || !name.trim())
+        errors.name = 'Name is required';
+    if (
+        typeof email !== 'string' ||
+        // emails over 254 characters are rejected before the regex runs, per CodeQL - a very long string can make the regex slow
+        email.length > 254 ||
+        !emailRegex.test(email.trim())
+    )
         errors.email = 'Enter a valid email address';
-    if (!password || password.length < 8)
+    if (typeof password !== 'string' || password.length < 8)
         errors.password = 'Password must be at least 8 characters long';
 
     if (Object.keys(errors).length > 0) {
@@ -24,9 +31,12 @@ const registerUser = async (req, res) => {
     }
 
     try {
-        const userExists = await User.findOne({
-            email: email.trim().toLowerCase(),
-        });
+        const userExists = await User.findOne(
+            { email: email.trim().toLowerCase() },
+            null,
+            // sanitizeFilter as a second safety layer
+            { sanitizeFilter: true },
+        );
         if (userExists)
             return res
                 .status(400)
@@ -48,14 +58,22 @@ const registerUser = async (req, res) => {
 const loginUser = async (req, res) => {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    // same string check as register
+    if (
+        typeof email !== 'string' ||
+        typeof password !== 'string' ||
+        !email ||
+        !password
+    ) {
         return res
             .status(400)
             .json({ message: 'Email and password are required' });
     }
 
     try {
-        const user = await User.findOne({ email });
+        const user = await User.findOne({ email }, null, {
+            sanitizeFilter: true,
+        });
         if (user && (await bcrypt.compare(password, user.password))) {
             res.json({
                 id: user.id,
