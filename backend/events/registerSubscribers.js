@@ -9,11 +9,8 @@ const SUBSCRIPTIONS = [
 
 function registerSubscribers() {
     const bus = EventBus.getInstance();
-    for (const [eventName, SubscribeClass] of SUBSCRIPTIONS) {
-        bus.subscribe(
-            eventName,
-            new SubscribeClass(),
-        );
+    for (const [eventName, SubscriberClass] of SUBSCRIPTIONS) {
+        bus.subscribe(eventName, new SubscriberClass());
     }
 }
 
