@@ -196,6 +196,24 @@ The app keeps the starter project's MVC structure.
 
 SysML diagrams are exported from draw.io, with sources in `/docs/diagrams`
 
+### Notifications
+
+When feedback is submitted, the event organiser is notified separately, so the attendee does not have to wait. The feedback controller only publishes an event; it does not know which classes create or send the notification.
+
+```
+submitFeedback
+    -> EventBus.getInstance().publish('feedback.submitted') (Observer + Singleton)
+        -> NewFeedbackSubscriber.update()
+            -> NotificationFactory.create('feedback.new') (Factory)
+            -> RetryingSender  -> LoggingSender -> InAppSender (Decorator)
+                -> Notification saved in MongoDB
+```
+
+- Publishing is fire-and-forget, so notification failure never affects the feedback response.
+- Payload contains no attendee details, so anonymous feedback stays anonymous.
+- Register subscribers: add an `[eventName, SubscriberClass]` row to `SUBSCRIPTIONS`in `backend/events/registerSubscribers.js` (subscriber class lives in `backend/events/subscribers`)
+- To add notification type: add a class in the `backend/notifications/types/`, add a constant `backend/notifications/notificationTypes.js`, and one entry in the `NotificationFactory`
+
 #### Backend
 
 The backend is split into models, controllers, and routes.

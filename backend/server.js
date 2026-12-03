@@ -2,6 +2,7 @@ const express = require('express');
 const dotenv = require('dotenv');
 const cors = require('cors');
 const connectDB = require('./config/db');
+const registerSubscribers = require('./events/registerSubscribers');
 
 dotenv.config();
 
@@ -16,9 +17,10 @@ app.use('/api/feedback', require('./routes/feedbackRoutes'));
 
 // Export the app object for testing
 if (require.main === module) {
-    connectDB(true);
-    // If the file is run directly, start the server
     const PORT = process.env.PORT || 5001;
+    registerSubscribers();
+    // If the file is run directly, start the server
+    connectDB(true);
     app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 }
 
