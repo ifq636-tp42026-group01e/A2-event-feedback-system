@@ -11,7 +11,7 @@ const ProtectedRoute = ({ children, role }) => {
     }
 
     if (role && user.role !== role) {
-        return <Navigate to={getHomePath(user.role)} replace />;
+        return <Navigate to={getHomePath(user)} replace />;
     }
 
     return children;
