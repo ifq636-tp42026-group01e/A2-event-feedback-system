@@ -1,0 +1,23 @@
+$kind: http-request
+url: '{{baseUrl}}/api/health'
+method: GET
+auth:
+    type: noauth
+scripts:
+    - type: afterResponse
+      code: |-
+          // no token on purpose, the load balancer won't have one
+          const body = pm.response.json();
+
+          pm.test('AC1 - status is 200', () => pm.response.to.have.status(200));
+
+          pm.test('AC1 - app and database are up', () => {
+              pm.expect(body.status).to.equal('ok');
+              pm.expect(body.db).to.equal('connected');
+          });
+
+          pm.test('AC1 - shows which instance answered', () => {
+              pm.expect(body.instance).to.be.a('string').and.not.be.empty;
+          });
+      language: text/javascript
+order: 1000
