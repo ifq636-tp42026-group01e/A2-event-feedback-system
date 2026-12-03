@@ -1,4 +1,4 @@
 module.exports = Object.freeze({
-    FEEDBACK_SUBMMITTED: 'feedback.submitted',
+    FEEDBACK_SUBMITTED: 'feedback.submitted',
     EVENT_OPENED: 'event.opened'
 });
