@@ -11,8 +11,8 @@ function registerSubscribers() {
     const bus = EventBus.getInstance();
     for (const [eventName, SubscribeClass] of SUBSCRIPTIONS) {
         bus.subscribe(
-            EVENT_NAMES.FEEDBACK_SUBMITTED,
-            new NewFeedbackSubscriber(),
+            eventName,
+            new SubscribeClass(),
         );
     }
 }
