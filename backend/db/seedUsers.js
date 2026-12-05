@@ -15,7 +15,7 @@ const seedOrganiser = async () => {
 
     if (!ORGANISER_EMAIL || !ORGANISER_PASSWORD) {
         console.error(
-            'Please set ORGANISER_EMAIL, and ORGANISER_PASSWORD in your .env file',
+            'Please set ORGANISER_EMAIL and ORGANISER_PASSWORD in your .env file',
         );
         process.exit(1);
     }
@@ -85,7 +85,7 @@ const seedAdmin = async () => {
 
     if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
         console.error(
-            'Please set ADMIN_EMAIL, and ADMIN_PASSWORD in your .env file',
+            'Please set ADMIN_EMAIL and ADMIN_PASSWORD in your .env file',
         );
         process.exit(1);
     }
