@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import axiosInstance from '../axiosConfig';
 import Alert from '../components/Alert';
+import { useNotifications } from '../context/NotificationContext';
 
 const formatDate = (date) =>
     new Date(date).toLocaleString('en-AU', {
@@ -14,6 +15,7 @@ const Notifications = () => {
     const [notifications, setNotifications] = useState([]);
     const [loading, setLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState('');
+    const { decrementUnread } = useNotifications();
 
     useEffect(() => {
         const fetchNotifications = async () => {
@@ -47,6 +49,8 @@ const Notifications = () => {
                         : item,
                 ),
             );
+            // Decrement the unread count in the context
+            decrementUnread();
         } catch (error) {
             setErrorMessage(
                 error.response?.data?.message ||
