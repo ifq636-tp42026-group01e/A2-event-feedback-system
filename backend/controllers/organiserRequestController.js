@@ -45,6 +45,12 @@ const createOrganiserRequest = async (req, res) => {
         });
         res.status(201).json(request);
     } catch (error) {
+        // catches a double submit that gets past findOne
+        if (error.code === 11000) {
+            return res
+                .status(409)
+                .json({ message: 'Your request is still pending' });
+        }
         res.status(500).json({ message: error.message });
     }
 };
