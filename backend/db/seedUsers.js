@@ -50,7 +50,7 @@ const seedAttendee = async () => {
 
     if (!ATTENDEE_EMAIL || !ATTENDEE_PASSWORD) {
         console.error(
-            'Please set ATTENDEE_EMAIL, and ATTENDEE_PASSWORD in your .env file',
+            'Please set ATTENDEE_EMAIL and ATTENDEE_PASSWORD in your .env file',
         );
         process.exit(1);
     }
