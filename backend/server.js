@@ -15,6 +15,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/events', require('./routes/eventRoutes'));
 app.use('/api/feedback', require('./routes/feedbackRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
+app.use('/api/organiser-requests', require('./routes/organiserRequestRoutes'));
 
 // Export the app object for testing
 if (require.main === module) {
