@@ -19,8 +19,16 @@ scripts:
               }
           });
 
-          if (list.length > 0) pm.collectionVariables.set('notification_id', list[0]._id);
+          pm.test('FR-N4 - at least one notification exists (created by the Feedback folder)', () => {
+              pm.expect(list.length).to.be.above(0);
+          });
+
+          //Mark as Read depends on the notification_id
+          //Notification comes from the feedback submitted in the Feedback folder
+          if (list.length > 0) pm.collectionVariables.set('notification_id', list[0]._id)
+              
           const expected_unread_count = list.filter((n) => n.read === false).length;
+          pm.collectionVariables.set('full_list', list.length === 50);
           pm.collectionVariables.set('expected_unread_count', expected_unread_count);
 
       language: text/javascript
