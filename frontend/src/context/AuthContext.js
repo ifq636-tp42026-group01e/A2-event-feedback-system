@@ -5,7 +5,18 @@ const AuthContext = createContext();
 // each role lands on a different home page
 export const getHomePath = (user) => {
     if (!user) return '/login';
-    return user.role === 'organiser' ? '/events/mine' : '/events/open';
+
+    switch (user.role) {
+        case 'admin':
+            return '/admin/requests';
+        case 'organiser':
+            return '/events/mine';
+        case 'attendee':
+            return '/events/open';
+        default:
+            // unknown role
+            return '/login';
+    }
 };
 
 export const AuthProvider = ({ children }) => {
