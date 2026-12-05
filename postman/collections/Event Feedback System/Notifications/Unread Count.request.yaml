@@ -1,0 +1,30 @@
+$kind: http-request
+url: '{{baseUrl}}/api/notifications/unread-count'
+method: GET
+auth:
+    type: bearer
+    credentials:
+        token: '{{organiser_token}}'
+scripts:
+    - type: afterResponse
+      code: |-
+          const body = pm.response.json();
+
+          pm.test('FR-N4 - status is 200', () => pm.response.to.have.status(200));
+
+          pm.test('FR-N4 - returns an object with numeric count', () => {
+              pm.expect(body.count).to.be.a('number');
+              pm.expect(body.count).to.be.at.least(0);
+          });
+
+          pm.test('FR-N4 - count matches the unread notifications in the list', () => {
+              const expected = Number(pm.collectionVariables.get('expected_unread_count'));
+              const wasFull = String(pm.collectionVariables.get('full_list')) === 'true';
+              if (wasFull) {
+                  pm.expect(body.count).to.be.at.least(expected);
+              } else {
+                  pm.expect(body.count).to.equal(expected);
+              }
+          });
+      language: text/javascript
+order: 2000
