@@ -1,0 +1,22 @@
+$kind: http-request
+url: '{{baseUrl}}/api/notifications/{{notification_id}}/read'
+method: PATCH
+
+auth:
+    type: bearer
+    credentials:
+        token: '{{organiser_token}}'
+scripts:
+    - type: afterResponse
+      code: |-
+          const body = pm.response.json();
+
+          pm.test('FR-N4 - status is 200', () => pm.response.to.have.status(200));
+
+          pm.test('FR-N4 - returns the updated notification', () => {
+              pm.expect(body.read).to.equal(true);
+              pm.expect(body._id).to.equal(pm.collectionVariables.get('notification_id'));
+          });
+
+      language: text/javascript
+order: 4000
