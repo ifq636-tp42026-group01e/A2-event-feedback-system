@@ -72,6 +72,14 @@ describe('Role Permissions Test', () => {
         expect(organiser.canEditEvent(otherEvent)).to.be.false;
     });
 
+    it('should work when the event organiser is populated', () => {
+        const populatedEvent = {
+            organiser: { _id: organiserDoc._id, name: 'Test User' },
+        };
+
+        expect(organiser.canEditEvent(populatedEvent)).to.be.true;
+    });
+
     it('should not let an attendee or admin edit events', () => {
         expect(attendee.canEditEvent(ownEvent)).to.be.false;
         expect(admin.canEditEvent(ownEvent)).to.be.false;
