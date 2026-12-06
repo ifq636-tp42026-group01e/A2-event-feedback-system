@@ -3,6 +3,7 @@ const sinon = require('sinon');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { protect } = require('../middleware/authMiddleware');
+const Attendee = require('../roles/Attendee');
 
 describe('Protect Middleware Test', () => {
     let res;
@@ -34,9 +35,24 @@ describe('Protect Middleware Test', () => {
         expect(next.called).to.be.false;
     });
 
-    it('should call next for a valid token', async () => {
+    // user needs a role, or protect sends 403
+    it('should call next and set roleUser for a valid token', async () => {
         sinon.stub(User, 'findById').returns({
-            select: sinon.stub().resolves({ _id: 'abc123' }),
+            select: sinon.stub().resolves({ _id: 'abc123', role: 'attendee' }),
+        });
+        const token = jwt.sign({ id: 'abc123' }, process.env.JWT_SECRET);
+        const req = { headers: { authorization: `Bearer ${token}` } };
+
+        await protect(req, res, next);
+
+        expect(next.calledOnce).to.be.true;
+        expect(res.status.called).to.be.false;
+        expect(req.roleUser).to.be.instanceOf(Attendee);
+    });
+
+    it('should return 403 for a user with an unknown role', async () => {
+        sinon.stub(User, 'findById').returns({
+            select: sinon.stub().resolves({ _id: 'abc123', role: 'superuser' }),
         });
         const token = jwt.sign({ id: 'abc123' }, process.env.JWT_SECRET);
 
@@ -46,7 +62,7 @@ describe('Protect Middleware Test', () => {
             next,
         );
 
-        expect(next.calledOnce).to.be.true;
-        expect(res.status.called).to.be.false;
+        expect(res.status.calledOnceWith(403)).to.be.true;
+        expect(next.called).to.be.false;
     });
 });
