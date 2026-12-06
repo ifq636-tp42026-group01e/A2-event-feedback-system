@@ -18,11 +18,17 @@ const Navbar = () => {
             <div>
                 {user ? (
                     <>
-                        {user.role === 'organiser' ? (
+                        {user.role === 'admin' && (
+                            <Link to="/admin/requests" className="mr-4">
+                                Requests
+                            </Link>
+                        )}
+                        {user.role === 'organiser' && (
                             <Link to="/events/mine" className="mr-4">
                                 My events
                             </Link>
-                        ) : (
+                        )}
+                        {user.role === 'attendee' && (
                             <>
                                 <Link to="/events/open" className="mr-4">
                                     Events

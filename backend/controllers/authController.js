@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
+const { createRoleUser } = require('../roles/userFactory');
 
 const generateToken = (id) => {
     return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
@@ -43,13 +44,9 @@ const registerUser = async (req, res) => {
                 .json({ message: 'An account with this email already exists' });
 
         const user = await User.create({ name: name.trim(), email, password });
-        res.status(201).json({
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            role: user.role,
-            token: generateToken(user.id),
-        });
+        res.status(201).json(
+            createRoleUser(user).toAuthResponse(generateToken(user.id)),
+        );
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -75,13 +72,9 @@ const loginUser = async (req, res) => {
             sanitizeFilter: true,
         });
         if (user && (await bcrypt.compare(password, user.password))) {
-            res.json({
-                id: user.id,
-                name: user.name,
-                email: user.email,
-                role: user.role,
-                token: generateToken(user.id),
-            });
+            res.json(
+                createRoleUser(user).toAuthResponse(generateToken(user.id)),
+            );
         } else {
             res.status(401).json({ message: 'Invalid email or password' });
         }

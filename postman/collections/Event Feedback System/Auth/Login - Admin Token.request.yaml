@@ -1,0 +1,19 @@
+$kind: http-request
+url: '{{baseUrl}}/api/auth/login'
+method: POST
+body:
+    type: json
+    content: |-
+        {
+            "email": "admin@example.com",
+            "password": "{{admin_password}}"
+        }
+scripts:
+    - type: afterResponse
+      code: |-
+          pm.test('returns 200', () => pm.response.to.have.status(200));
+          pm.test('role is admin', () => pm.expect(pm.response.json().role).to.eql('admin'));
+          pm.test('no password in response', () => pm.expect(pm.response.json()).to.not.have.property('password'));
+          pm.collectionVariables.set('admin_token', pm.response.json().token);
+      language: text/javascript
+order: 5900
