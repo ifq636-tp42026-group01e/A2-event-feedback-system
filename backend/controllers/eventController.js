@@ -1,6 +1,8 @@
 const Event = require('../models/Event');
 const Feedback = require('../models/Feedback');
 const mongoose = require('mongoose');
+const EventBus = require('../events/EventBus');
+const EVENT_NAMES = require('../events/eventNames');
 
 const createEvent = async (req, res) => {
     const { title, description, location, startDate, endDate } = req.body;
@@ -95,6 +97,24 @@ const getEventById = async (req, res) => {
     }
 };
 
+const publishEventOpened = (event) => {
+    try {
+        EventBus.getInstance()
+            .publish(EVENT_NAMES.EVENT_OPENED, {
+                eventId: event._id.toString(),
+                eventTitle: event.title,
+            })
+            .catch((error) => {
+                console.error('[EventBus] publish failed:', error.message);
+            });
+    } catch (error) {
+        console.error(
+            '[EventBus] Error publishing event opened:',
+            error.message,
+        );
+    }
+};
+
 const updateEventStatus = async (req, res) => {
     const { status } = req.body;
 
@@ -131,6 +151,9 @@ const updateEventStatus = async (req, res) => {
 
         event.status = status;
         await event.save();
+        if (status === 'open') {
+            publishEventOpened(event);
+        }
         res.json(event);
     } catch (error) {
         res.status(500).json({ message: error.message });
