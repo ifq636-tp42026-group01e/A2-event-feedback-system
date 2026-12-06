@@ -9,9 +9,10 @@
     "dev": "nodemon server.js",
     "prod": "node server.js",
     "drop": "node db/drop.js",
-    "reset": "npm run drop && npm run seed:users && npm run seed:events",
+    "reset": "npm run drop && npm run seed:users && npm run seed:events && npm run seed:requests",
     "seed:users": "node db/seedUsers.js",
     "seed:events": "node db/seedEvents.js",
+    "seed:requests": "node db/seedRequests.js",
     "drop:events": "node db/dropEvents.js",
     "reset:events": "npm run drop:events && npm run seed:events"
   },
