@@ -12,10 +12,16 @@ variables:
     - key: attendee_password
       value: ''
       disabled: false
+    - key: admin_password
+      value: ''
+      disabled: false
     - key: organiser_token
       secret: true
       disabled: false
     - key: attendee_token
+      secret: true
+      disabled: false
+    - key: admin_token
       secret: true
       disabled: false
     - key: status_event_id

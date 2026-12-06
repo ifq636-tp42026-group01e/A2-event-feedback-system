@@ -16,6 +16,7 @@ import FeedbackForm from './pages/FeedbackForm';
 import EventResults from './pages/EventResults';
 import MyFeedback from './pages/MyFeedback';
 import Notifications from './pages/Notifications';
+import AdminRequests from './pages/AdminRequests';
 
 function App() {
     const { user } = useAuth();
@@ -91,6 +92,14 @@ function App() {
                     element={
                         <ProtectedRoute role="attendee">
                             <FeedbackForm />
+                        </ProtectedRoute>
+                    }
+                />
+                <Route
+                    path="/admin/requests"
+                    element={
+                        <ProtectedRoute role="admin">
+                            <AdminRequests />
                         </ProtectedRoute>
                     }
                 />
