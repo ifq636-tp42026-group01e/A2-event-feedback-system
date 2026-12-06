@@ -22,7 +22,7 @@ variables:
       secret: true
       disabled: false
     - key: admin_token
-      value: ''
+      secret: true
       disabled: false
     - key: status_event_id
       value: ''
