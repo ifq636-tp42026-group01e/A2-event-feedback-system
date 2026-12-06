@@ -1,6 +1,17 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+// links for each role
+const navLinks = {
+    admin: [{ to: '/admin/requests', label: 'Requests' }],
+    organiser: [{ to: '/events/mine', label: 'My events' }],
+    attendee: [
+        { to: '/events/open', label: 'Events' },
+        { to: '/feedback/mine', label: 'My feedback' },
+        { to: '/account', label: 'My account' },
+    ],
+};
+
 const Navbar = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -18,26 +29,11 @@ const Navbar = () => {
             <div>
                 {user ? (
                     <>
-                        {user.role === 'admin' && (
-                            <Link to="/admin/requests" className="mr-4">
-                                Requests
+                        {(navLinks[user.role] || []).map((link) => (
+                            <Link key={link.to} to={link.to} className="mr-4">
+                                {link.label}
                             </Link>
-                        )}
-                        {user.role === 'organiser' && (
-                            <Link to="/events/mine" className="mr-4">
-                                My events
-                            </Link>
-                        )}
-                        {user.role === 'attendee' && (
-                            <>
-                                <Link to="/events/open" className="mr-4">
-                                    Events
-                                </Link>
-                                <Link to="/feedback/mine" className="mr-4">
-                                    My feedback
-                                </Link>
-                            </>
-                        )}
+                        ))}
                         <button
                             onClick={handleLogout}
                             className="bg-red-500 px-4 py-2 rounded hover:bg-red-700"
