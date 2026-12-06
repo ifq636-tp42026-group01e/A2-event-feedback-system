@@ -2,7 +2,7 @@
 const mongoose = require('mongoose');
 
 // Set strictQuery explicitly to suppress the warning
-// mongoose.set('strictQuery', true);
+mongoose.set('strictQuery', true);
 
 // retry is set true by server.js
 // seed and drop scripts fail fast if they can't connect
