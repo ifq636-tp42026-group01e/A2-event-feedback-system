@@ -11,7 +11,7 @@ const createOrganiserRequest = async (req, res) => {
             .json({ message: 'Only attendees can request organiser access' });
     }
 
-    // sql injection safety
+    // blocks NoSQL injection, e.g. { "$ne": "" }
     const reason =
         typeof req.body.reason === 'string' ? req.body.reason.trim() : '';
 
