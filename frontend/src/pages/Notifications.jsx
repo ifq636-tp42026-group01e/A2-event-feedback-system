@@ -15,8 +15,7 @@ const Notifications = () => {
     const [notifications, setNotifications] = useState([]);
     const [loading, setLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState('');
-    const { decrementUnread, unreadCount, refreshUnreadCount } =
-        useNotifications();
+    const { decrementUnread, refreshUnreadCount } = useNotifications();
 
     useEffect(() => {
         const fetchNotifications = async () => {
