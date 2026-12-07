@@ -15,7 +15,8 @@ const Notifications = () => {
     const [notifications, setNotifications] = useState([]);
     const [loading, setLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState('');
-    const { decrementUnread } = useNotifications();
+    const { decrementUnread, unreadCount, refreshUnreadCount } =
+        useNotifications();
 
     useEffect(() => {
         const fetchNotifications = async () => {
@@ -30,7 +31,7 @@ const Notifications = () => {
             setLoading(false);
         };
         fetchNotifications();
-    }, [user.token]);
+    }, [user.token, refreshUnreadCount]);
 
     const handleMarkAsRead = async (notification) => {
         setErrorMessage('');
