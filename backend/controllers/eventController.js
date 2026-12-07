@@ -1,9 +1,10 @@
 const Event = require('../models/Event');
 const Feedback = require('../models/Feedback');
 const mongoose = require('mongoose');
+const EventFilter = require('../utils/EventFilter');
 
 const createEvent = async (req, res) => {
-    const { title, description, location, startDate, endDate } = req.body;
+    const { title, description, location, startDate, endDate, tags, recurrence } = req.body;
 
     const errors = {};
 
@@ -28,6 +29,26 @@ const createEvent = async (req, res) => {
     if (Object.keys(errors).length > 0) {
         return res.status(400).json({ message: 'Validation failed', errors });
     }
+    const nromalisedTags = Array.isArray(tags)
+        ? [...new Set(tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))]
+        : [];
+    const normalisedRecurrence = {
+        enabled: Boolean(recurrence?.enabled),
+        frequency: recurrence?.frequency || 'none',
+        interval: recurrence?.interval ? Number(recurrence.interval) : 1,
+        endDate: recurrence?.endDate ? new Date(recurrence.endDate) : null,
+    };
+    if (
+        normalisedRecurrence.enabled &&
+        normalisedRecurrence.endDate &&
+        !isNaN(normalisedRecurrence.endDate) &&
+        normalisedRecurrence.endDate <= start
+    ) {
+        errors.recurrenceEndDate = 'Recurrence end must be after start date';
+    }
+    if (Object.keys(errors).length > 0) {
+        return res.status(400).json({ message: 'Validation failed', errors });
+    }
 
     try {
         const event = await Event.create({
@@ -37,6 +58,8 @@ const createEvent = async (req, res) => {
             startDate: start,
             endDate: end,
             organiser: req.user._id,
+            tags: normalisedTags,
+            recurrence: normalisedRecurrence,
         });
         res.status(201).json(event);
     } catch (error) {
@@ -50,8 +73,15 @@ const getMyEvents = async (req, res) => {
         const events = await Event.find({ organiser: req.user._id }).sort({
             startDate: -1,
         });
-        res.json(events);
-    } catch (error) {
+        const filter = new EventFilter(events);
+        if (req.query.tags) {
+            string(req.query.tags)
+                .split(',')
+                .forEach((tag) => filter.addTag(tag));
+        }
+        const filteredEvents = filter.apply();
+        res.json(filteredEvents);
+        } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
@@ -67,10 +97,13 @@ const getOpenEvents = async (req, res) => {
         // use the model method so the window rule is only written in one place
         const openEvents = events.filter((event) => event.isFeedbackOpen());
         res.json(openEvents);
-    } catch (error) {
+        // run matches across all events keeping only events with active tags
+        const filteredOpenEvents = filter.apply();
+        res.json(filteredOpenEvents);
+        } catch (error) {
         res.status(500).json({ message: error.message });
-    }
-};
+        }
+    };
 
 // get single event for feedback form
 const getEventById = async (req, res) => {
@@ -191,6 +224,71 @@ const getEventResults = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
+const normalisedTags = Array.isArray(tags)
+    ?[...new Set(tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))] : [];
+const normalisedRecurrence = {
+    enabled: boolean(recurrence?.enabled),
+    frequency: recurrence?.frequency || 'none',
+    interval: recurrence?.interval ? Number(recurrence.interval) : 1,
+    endDate: recurrence?.endDate ? new Date(recurrence.endDate) : null,
+};
+
+// update a single session or all upcoming sessions of a recurring event
+const updateRecurringSession = async (req, res) => {
+    try {
+        const {action = 'edit',occurrenceDate, scope = 'single', updates={}} = req.body;
+        const event = await Event.findById(req.params.id);
+        if (!event) {
+            return res.status(404).json({ message: 'Event not found' });
+        }
+        if (!occurrenceDate) {
+            return res.status(400).json({ message: 'Occurrence date is required' }); 
+        }
+        const targetDay = String(occurrenceDate).slice(0, 10); // YYYY-MM-DD
+        event.cancelledDate = event.cancelledDate || [];
+        event.sessionOverrides = event.sessionOverrides || {};
+
+        if (action === 'cancel') {
+            if (scope === 'single') {
+                if (!event.cancelledDate.includes(targetDay)) {
+                    event.cancelledDate.push(targetDay);
+                }
+            } else if (scope === 'upcoming') {
+                const cutoffDate = new Date(occurrenceDate);
+                cutoffDate.setDate(cutoffDate.getDate() - 1);
+                event.recurrence = {
+                    ...event.recurrence,
+                    endDate: cutoffDate,
+                };
+            }  
+        } else if (action === 'edit') {
+            if (scope === 'single') {
+                const idx = event.sessionOverrides.findIndex(
+                    (item) => String(item.date).slice(0, 10) === targetDay
+                );
+                const overrideDoc ={occurrenceDate: targetDay, ...updates};
+                if (idx >= 0) {
+                    event.sessionOverrides[idx] = { ...event.sessionOverrides[idx], ...overrideDoc };
+                } else {
+                    event.sessionOverrides.push(overrideDoc);
+                }   
+            } else if (scope === 'upcoming') {
+                if (updates.title!== undefined) event.title = updates.title;
+                if (updates.description!== undefined) event.description = updates.description;
+                if (updates.location!== undefined) event.location = updates.location;
+                if (updates.tags!== undefined) event.tags = updates.tags;
+                if (updates.recurrence!== undefined) {
+                    event.recurrence = { ...event.recurrence, ...updates.recurrence };
+                }
+            }
+        }
+
+        await event.save();
+        res.json(event);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
 
 module.exports = {
     createEvent,
@@ -199,4 +297,5 @@ module.exports = {
     getEventById,
     updateEventStatus,
     getEventResults,
+    updateRecurringSession
 };

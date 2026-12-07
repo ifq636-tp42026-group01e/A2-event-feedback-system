@@ -24,6 +24,25 @@ const eventSchema = new mongoose.Schema({
         ref: 'User',
         required: true,
     },
+    tags: {
+        type: [String],
+        default: [],
+    }   
+    recurrence: {
+        enabled: {type: Boolean, default: false},
+        frequency: {type: String, 
+            enum: ['daily', 'weekly', 'monthly'],
+            default: 'none'
+        },
+    }
+    interval: {
+        type: Number,
+        default: 1,
+    },
+    endDate: {
+        type: Date,
+        default: null,
+    },
 });
 
 eventSchema.virtual('closesAt').get(function () {
