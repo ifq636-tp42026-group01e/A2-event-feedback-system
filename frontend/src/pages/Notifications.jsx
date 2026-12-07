@@ -24,6 +24,7 @@ const Notifications = () => {
                     headers: { Authorization: `Bearer ${user.token}` },
                 });
                 setNotifications(response.data);
+                refreshUnreadCount(); // Refresh the unread count after fetching notifications
             } catch (error) {
                 setErrorMessage('Could not load your notifications.');
             }
