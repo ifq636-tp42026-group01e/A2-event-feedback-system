@@ -236,57 +236,77 @@ const normalisedRecurrence = {
 // update a single session or all upcoming sessions of a recurring event
 const updateRecurringSession = async (req, res) => {
     try {
-        const {action = 'edit',occurrenceDate, scope = 'single', updates={}} = req.body;
+        const { action = 'edit', occurrenceDate, scope = 'single', updates = {} } = req.body;
+
+        if (!['edit', 'cancel'].includes(action) || !['single', 'upcoming'].includes(scope)) {
+            return res.status(400).json({ message: 'Invalid action or scope' });
+        }
+
+        if (!occurrenceDate) {
+            return res.status(400).json({ message: 'Occurrence date is required' });
+        }
+
         const event = await Event.findById(req.params.id);
         if (!event) {
             return res.status(404).json({ message: 'Event not found' });
         }
-        if (!occurrenceDate) {
-            return res.status(400).json({ message: 'Occurrence date is required' }); 
+
+        const userId = req.user._id || req.user.id;
+        if (event.organiser.toString() !== userId.toString()) {
+            return res.status(403).json({ message: 'Not authorised to modify this event' });
         }
-        const targetDay = String(occurrenceDate).slice(0, 10); // YYYY-MM-DD
-        event.cancelledDate = event.cancelledDate || [];
-        event.sessionOverrides = event.sessionOverrides || {};
+
+        const parsedDate = new Date(occurrenceDate);
+        if (Number.isNaN(parsedDate.getTime())) {
+            return res.status(400).json({ message: 'Invalid occurrence date' });
+        }
+
+        const targetDay = parsedDate.toISOString().slice(0, 10);
+        event.cancelledDates = Array.isArray(event.cancelledDates) ? event.cancelledDates : [];
+        event.sessionOverrides = Array.isArray(event.sessionOverrides) ? event.sessionOverrides : [];
 
         if (action === 'cancel') {
             if (scope === 'single') {
-                if (!event.cancelledDate.includes(targetDay)) {
-                    event.cancelledDate.push(targetDay);
+                if (!event.cancelledDates.includes(targetDay)) {
+                    event.cancelledDates.push(targetDay);
                 }
             } else if (scope === 'upcoming') {
-                const cutoffDate = new Date(occurrenceDate);
+                const cutoffDate = new Date(parsedDate);
                 cutoffDate.setDate(cutoffDate.getDate() - 1);
                 event.recurrence = {
                     ...event.recurrence,
                     endDate: cutoffDate,
                 };
-            }  
+            }
         } else if (action === 'edit') {
             if (scope === 'single') {
                 const idx = event.sessionOverrides.findIndex(
-                    (item) => String(item.date).slice(0, 10) === targetDay
+                    (item) => String(item.occurrenceDate || item.date || '').slice(0, 10) === targetDay
                 );
-                const overrideDoc ={occurrenceDate: targetDay, ...updates};
-                if (idx >= 0) {
+                const overrideDoc = { occurrenceDate: targetDay, ...updates };
+                if (idx !== -1) {
                     event.sessionOverrides[idx] = { ...event.sessionOverrides[idx], ...overrideDoc };
                 } else {
                     event.sessionOverrides.push(overrideDoc);
-                }   
+                }
             } else if (scope === 'upcoming') {
-                if (updates.title!== undefined) event.title = updates.title;
-                if (updates.description!== undefined) event.description = updates.description;
-                if (updates.location!== undefined) event.location = updates.location;
-                if (updates.tags!== undefined) event.tags = updates.tags;
-                if (updates.recurrence!== undefined) {
-                    event.recurrence = { ...event.recurrence, ...updates.recurrence };
+                if (updates.title !== undefined) event.title = updates.title;
+                if (updates.description !== undefined) event.description = updates.description;
+                if (updates.location !== undefined) event.location = updates.location;
+                if (updates.tags !== undefined) event.tags = updates.tags;
+                if (updates.recurrence !== undefined) {
+                    event.recurrence = {
+                        ...event.recurrence,
+                        ...updates.recurrence,
+                    };
                 }
             }
         }
 
         await event.save();
-        res.json(event);
+        return res.json(event);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        return res.status(500).json({ message: error.message });
     }
 };
 

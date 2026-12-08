@@ -21,7 +21,8 @@ class EventFilter {
     }
     apply() {
         return this.events.filter((event) => this.matches(event));
-    }   
+    }
+}   
 
 module.exports = EventFilter;
 

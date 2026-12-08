@@ -27,14 +27,14 @@ const eventSchema = new mongoose.Schema({
     tags: {
         type: [String],
         default: [],
-    }   
+    },   
     recurrence: {
         enabled: {type: Boolean, default: false},
         frequency: {type: String, 
             enum: ['daily', 'weekly', 'monthly'],
             default: 'none'
         },
-    }
+    },
     interval: {
         type: Number,
         default: 1,
@@ -43,7 +43,23 @@ const eventSchema = new mongoose.Schema({
         type: Date,
         default: null,
     },
-});
+},
+// array of dates that have been cancelled for recurring events
+cancelledDates: {
+    type: [String], 
+    default: [],
+},
+sessionOverrides: {
+    type: [
+        {
+            occurrenceDate: { type: String, required: true },
+            title: { type: String, trim: true },
+            description: { type: String, trim: true },
+            location: { type: String, trim: true },
+        }
+    ],
+    default: [],
+}
 
 eventSchema.virtual('closesAt').get(function () {
     return new Date(
