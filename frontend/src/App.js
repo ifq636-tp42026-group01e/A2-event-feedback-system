@@ -15,6 +15,7 @@ import CreateEvent from './pages/CreateEvent';
 import FeedbackForm from './pages/FeedbackForm';
 import EventResults from './pages/EventResults';
 import MyFeedback from './pages/MyFeedback';
+import Notifications from './pages/Notifications';
 import AdminRequests from './pages/AdminRequests';
 
 function App() {
@@ -51,6 +52,14 @@ function App() {
                     element={
                         <ProtectedRoute role="organiser">
                             <EventResults />
+                        </ProtectedRoute>
+                    }
+                />
+                <Route
+                    path="/notifications"
+                    element={
+                        <ProtectedRoute>
+                            <Notifications />
                         </ProtectedRoute>
                     }
                 />
