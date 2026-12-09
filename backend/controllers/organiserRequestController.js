@@ -83,7 +83,7 @@ const getOrganiserRequests = async (req, res) => {
     const filter = {};
     const { status } = req.query;
     if (status !== undefined) {
-        if (!STATUSES.includes(status)) {
+        if (typeof status !== 'string' || !STATUSES.includes(status)) {
             return res.status(400).json({ message: 'Invalid status' });
         }
         filter.status = status;
@@ -114,7 +114,7 @@ const decideOrganiserRequest = async (req, res) => {
     }
 
     const { decision } = req.body;
-    if (!DECISIONS.includes(decision)) {
+    if (typeof decision !== 'string' || !DECISIONS.includes(decision)) {
         return res.status(400).json({
             message: 'Validation fail',
             errors: { decision: 'Decision must be approved or rejected' },
