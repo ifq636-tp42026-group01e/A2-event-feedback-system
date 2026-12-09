@@ -1,0 +1,19 @@
+$kind: http-request
+url: '{{baseUrl}}/api/organiser-requests/{{approve_request_id}}'
+method: PATCH
+body:
+    type: json
+    content: |-
+        {
+            "decision": "rejected"
+        }
+auth:
+    type: bearer
+    credentials:
+        token: '{{admin_token}}'
+scripts:
+    - type: afterResponse
+      code: |-
+          pm.test('AC4 - status is 409', () => pm.response.to.have.status(409));
+      language: text/javascript
+order: 7500

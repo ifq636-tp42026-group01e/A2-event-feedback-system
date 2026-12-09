@@ -1,0 +1,17 @@
+$kind: http-request
+url: '{{baseUrl}}/api/auth/login'
+method: POST
+body:
+    type: json
+    content: |-
+        {
+            "email": "priya.patel@example.com",
+            "password": "{{attendee_password}}"
+        }
+scripts:
+    - type: afterResponse
+      code: |-
+          pm.test('status is 200', () => pm.response.to.have.status(200));
+          pm.test('AC2 - role is organiser after logging in again', () => pm.expect(pm.response.json().role).to.equal('organiser'));
+      language: text/javascript
+order: 9000
