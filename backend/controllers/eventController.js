@@ -29,7 +29,7 @@ const createEvent = async (req, res) => {
     if (Object.keys(errors).length > 0) {
         return res.status(400).json({ message: 'Validation failed', errors });
     }
-    const nromalisedTags = Array.isArray(tags)
+    const normalisedTags = Array.isArray(tags)
         ? [...new Set(tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))]
         : [];
     const normalisedRecurrence = {
@@ -75,7 +75,7 @@ const getMyEvents = async (req, res) => {
         });
         const filter = new EventFilter(events);
         if (req.query.tags) {
-            string(req.query.tags)
+            String(req.query.tags)
                 .split(',')
                 .forEach((tag) => filter.addTag(tag));
         }
@@ -224,14 +224,6 @@ const getEventResults = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
-const normalisedTags = Array.isArray(tags)
-    ?[...new Set(tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))] : [];
-const normalisedRecurrence = {
-    enabled: boolean(recurrence?.enabled),
-    frequency: recurrence?.frequency || 'none',
-    interval: recurrence?.interval ? Number(recurrence.interval) : 1,
-    endDate: recurrence?.endDate ? new Date(recurrence.endDate) : null,
-};
 
 // update a single session or all upcoming sessions of a recurring event
 const updateRecurringSession = async (req, res) => {
@@ -319,3 +311,4 @@ module.exports = {
     getEventResults,
     updateRecurringSession
 };
+
