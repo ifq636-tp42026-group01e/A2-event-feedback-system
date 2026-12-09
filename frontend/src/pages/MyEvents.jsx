@@ -28,7 +28,19 @@ const MyEvents = () => {
     const [successMessage, setSuccessMessage] = useState(
         location.state?.message || '',
     );
+    const [tagFilterInput, setTagFilterInput] = useState('');
+    const [activeTags, setActiveTags] = useState([]);
+    const handleAddFilterTag = () => {
+        const normalised = tagFilterInput.trim().toLowerCase();
+        if (normalised && !activeTags.includes(normalised)) {
+        setActiveTags((prev) => [...prev, normalised]);
+        }
+        setTagFilterInput('');
+    };
 
+    const handleRemoveFilterTag = (tagToRemove) => {
+    setActiveTags((prev) => prev.filter((tag) => tag !== tagToRemove));
+    };
     // remove the message from history so it doesn't come back on refresh
     useEffect(() => {
         if (location.state?.message) {
@@ -82,6 +94,22 @@ const MyEvents = () => {
             );
         }
     };
+    const normalisedActiveTags = activeTags
+        .map((t) => String(t).trim().toLowerCase())
+        .filter(Boolean);
+    const filteredEvents =
+        normalisedActiveTags.length === 0
+            ? events
+            : events.filter((event) => {
+                    const eventTags = (event.tags || []).map((t) =>
+                        String(t).trim().toLowerCase(),
+                    );
+                    return normalisedActiveTags.every((tag) =>
+                        eventTags.includes(tag),
+                    );
+                });
+
+
 
     return (
         <div className="max-w-4xl mx-auto mt-10 px-4">
@@ -115,8 +143,49 @@ const MyEvents = () => {
                     </Link>
                 </div>
             )}
+            <div className= "bg-white p-4 shadow-md rounded mb-4">
+                <div className="flex gap-2">
+                    <input
+                        type="text"
+                        placeholder="Filter by tag"
+                        value={tagFilterInput}
+                        onChange={(e) => setTagFilterInput(e.target.value)}
+                        className= "flex-1 p-2 border rounded"
+                    />
+                    <button
+                        type="button"
+                        onClick={handleAddFilterTag}
+                        className="bg-blue-600 text-white px-4 py-2 rounded"
+                    >
+                        Add tag
+                    </button>
+                    {activeTags.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTags([])}
+                            className= "bg-gray-200 px-3 py-2 rounded"
+                        >
+                            Clear
+                        </button>
+                    )}
+                </div>
+                {activeTags.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                        {activeTags.map((tag) => (
+                            <button
+                                key={tag}
+                                type="button"
+                                onClick={() => handleRemoveFilterTag(tag)}
+                                className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded"
+                            >
+                                {tag} x
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
 
-            {events.map((event) => (
+            {filteredEvents.map((event) => (
                 <div
                     key={event._id}
                     className="bg-white p-4 shadow-md rounded mb-3"
