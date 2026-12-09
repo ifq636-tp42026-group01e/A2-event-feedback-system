@@ -6,10 +6,21 @@ body:
     content: |-
         {
             "title": "Status Test Event",
-            "startDate": "2026-11-20T08:00:00.000Z",
-            "endDate": "2026-11-20T10:00:00.000Z"
+            "startDate": "{{status_start}}",
+            "endDate": "{{status_end}}"
         }
 scripts:
+    - type: beforeRequest
+      code: |-
+          // dates are relative to now so the feedback window is always still open
+          // feedback window is 10 days after end of event 
+          // this creates an event that starts tomorrow 
+          const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          // and runs for 2 hours
+          const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+          pm.collectionVariables.set('status_start', start.toISOString());
+          pm.collectionVariables.set('status_end', end.toISOString());
+      language: text/javascript
     - type: afterResponse
       code: |-
           pm.test('status is 201', () => pm.response.to.have.status(201));
