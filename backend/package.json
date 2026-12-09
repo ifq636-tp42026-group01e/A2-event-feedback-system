@@ -23,7 +23,7 @@
     "express": "^4.17.1",
     "express-rate-limit": "^8.7.5",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^6.0.14"
+    "mongoose": "^9.13.3"
   },
   "devDependencies": {
     "esm": "^3.2.25",

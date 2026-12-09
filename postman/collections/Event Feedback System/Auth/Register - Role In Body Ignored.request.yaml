@@ -1,0 +1,19 @@
+$kind: http-request
+url: '{{baseUrl}}/api/auth/register'
+method: POST
+body:
+    type: json
+    content: |-
+        {
+            "name": "Escalate Privilege Attempt Admin",
+            "email": "{{$randomEmail}}",
+            "password": "password123",
+            "role": "admin"
+        }
+scripts:
+    - type: afterResponse
+      code: |-
+          pm.test('returns 201', () => pm.response.to.have.status(201));
+          pm.test('role in body is ignored', () => pm.expect(pm.response.json().role).to.eql('attendee'));
+      language: text/javascript
+order: 1100
