@@ -28,6 +28,20 @@ const MyEvents = () => {
     const [successMessage, setSuccessMessage] = useState(
         location.state?.message || '',
     );
+    const [seriesModalEvent, setSeriesModalEvent] = useState(null);
+    const [occurrenceDate, setOccurrenceDate] = useState('');
+    const [newStartDate, setNewStartDate] = useState('');
+    const [newEndDate, setNewEndDate] = useState('');
+    const [scope, setScope] = useState('single');
+    const openSeriesModal = (event) => {
+        setSeriesModalEvent(event);
+        const initialDate = (event.occurrenceDate || event.startDate || event.date || '').toString().slice(0, 10);
+        setOccurrenceDate(initialDate);
+        setNewStartDate(initialDate);
+        setNewEndDate((event.recurrence?.endDate|| '').toString().slice(0, 10));
+        setScope('upcoming');
+    };
+
     const [tagFilterInput, setTagFilterInput] = useState('');
     const [activeTags, setActiveTags] = useState([]);
     const handleAddFilterTag = () => {
@@ -108,10 +122,49 @@ const MyEvents = () => {
                         eventTags.includes(tag),
                     );
                 });
+    const handleSeriesAction = async (action) => {
+        if(!seriesModalEvent || !occurrenceDate) return;
+        const updates =
+            action === 'edit'
+                ?scope === 'single'
+                    ?{date:newStartDate}
+                    :{
+                        recurrence:{
+                            ...(newStartDate ?{startDate:newStartDate} :{}),
+                            ...(newEndDate ? {endDate:newEndDate}:{}),
+                        },
+                    }
+                :{};
+            try {
+                const res=await fetch (`/api/events/${seriesModalEvent._id}/recurring-session`,{
+                    method:'PATCH',
+                    headers:{
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${localStorage.getItem('token')}`,
+                    },
+                    body:JSON.stringify({
+                        action,
+                        occurrenceDate,
+                        scope,
+                        updates,
+                    }),
+                });
+
+                const data= await res.json();
+                if (!res.ok) throw new Error(data.message || 'Failed to update series');
+                setEvents((prev) =>
+                    prev.map((ev) => (ev._id === data._id ? data:ev))
+            );
+            setSeriesModalEvent(null);
+        }catch (err) {
+            console.error(err.message);
+        }
+    };
 
 
 
     return (
+        <>
         <div className="max-w-4xl mx-auto mt-10 px-4">
             <div className="flex justify-between items-center mb-4">
                 <h1 className="text-2xl font-bold">My Events</h1>
@@ -241,11 +294,97 @@ const MyEvents = () => {
                                 Close feedback early
                             </button>
                         )}
+                        {event.recurrence?.isRecurring && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    openSeriesModal(event)
+                                }
+                                className="bg-blue-600 text-white px-3 py-1 rounded"
+                            >
+                                Edit/Cancel Series 
+                            </button>
+                        )}
                     </div>
                 </div>
             ))}
         </div>
+    {seriesModalEvent && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg space-y-4">
+                <h2 className="text-lg font-semibold">
+                    Manage Series: {seriesModalEvent.title}
+                </h2>
+                <div>
+                    <label className="block text-sm font-medium mb-1">Apply to</label>
+                    <select
+                        value={scope}
+                        onChange={(e) => setScope(e.target.value)}
+                        className="w-full border rounded px-3 py-2"
+                    >
+                        <option value="upcoming">All upcoming sessions</option>
+                        <option value="single">This session only</option>
+                    </select>
+                </div>
+                <div>
+                    <label className="block text-sm font-medium mb-1">Target Session Date</label>
+                    <input
+                        type="date"
+                        value={occurrenceDate}
+                        onChange={(e) => setOccurrenceDate(e.target.value)}
+                        className="w-full border rounded px-3 py-2"
+                    />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium mb-1">New Date</label>
+                    <input
+                        type="date"
+                        value={newStartDate}
+                        onChange={(e) => setNewStartDate(e.target.value)}
+                        className="w-full border rounded px-3 py-2"
+                    />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium mb-1">New Series End Date</label>
+                    <input
+                        type="date"
+                        value={newEndDate}
+                        onChange={(e) => setNewEndDate(e.target.value)}
+                        className="w-full border rounded px-3 py-2"
+                    />
+                </div>
+                <div className="flex items-center justify-between pt-2">
+                    <button
+                        type="button"
+                        onClick={() => handleSeriesAction('cancel')}
+                        className="bg-red-600 text-white px-3 py-2 rounded"
+                    >
+                        Cancel Series
+                    </button>
+                    <div className="space-x-2">
+                        <button
+                            type="button"
+                            onClick={() => setSeriesModalEvent(null)}
+                            className="border px-3 py-2 rounded"
+                        >
+                            Close
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handleSeriesAction('edit')}
+                            className="bg-blue-600 text-white px-3 py-2 rounded"
+                        >
+                            Save Date
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    )}
+        </>
     );
 };
+
+
 
 export default MyEvents;
