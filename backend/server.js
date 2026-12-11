@@ -7,7 +7,7 @@ const registerSubscribers = require('./events/registerSubscribers');
 dotenv.config();
 
 const app = express();
-
+app.set('trust proxy',1)
 app.use(cors());
 app.use(express.json());
 app.use('/api/health', require(`./routes/healthRoutes`));

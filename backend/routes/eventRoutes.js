@@ -8,6 +8,7 @@ const {
     updateEventStatus,
     getEventById,
     getEventResults,
+    updateRecurringSession,
 } = require('../controllers/eventController');
 const { protect, requireRole } = require('../middleware/authMiddleware');
 const { apiLimiter } = require('../middleware/rateLimiter');
@@ -27,5 +28,10 @@ router.patch(
     requireRole('organiser'),
     updateEventStatus,
 );
-
+router.patch(
+    '/:id/recurring-session',
+    protect,
+    requireRole('organiser'),
+    updateRecurringSession,
+);
 module.exports = router;

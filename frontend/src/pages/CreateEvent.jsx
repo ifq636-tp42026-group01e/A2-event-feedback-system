@@ -13,6 +13,13 @@ const CreateEvent = () => {
         location: '',
         startDate: '',
         endDate: '',
+        filter: '',
+        recurrence: {
+            enabled: false,
+            frequency: 'weekly',
+            interval: 1,
+            endDate: '',
+        },
     });
     const [errors, setErrors] = useState({});
     const [errorMessage, setErrorMessage] = useState('');
@@ -48,14 +55,42 @@ const CreateEvent = () => {
             return;
         }
 
+        const payload = formData.recurrence.enabled
+            ? {
+                enabled: true,
+                frequency: formData.recurrence.frequency,
+                interval: Math.max(1, Number(formData.recurrence.interval) || 1),
+                endDate: formData.recurrence.endDate
+                    ? new Date(formData.recurrence.endDate).toISOString()
+                    : null,
+            }
+            : { enabled: false,
+                frequency: 'none',
+                interval: 1,
+                endDate: null,
+             };
+        
+        const normalisedTags = Array.isArray(formData.tags)
+             ? [...new Set(formData.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))]
+                : 
+            [   ...new Set(
+                String(formData.tags || '')
+                    .split(',')
+                    .map((t) => t.trim().toLowerCase())
+                    .filter(Boolean),
+                ),
+            ];
+
         try {
             await axiosInstance.post(
                 '/api/events',
                 {
                     ...formData,
+                    tags: normalisedTags,
                     // datetime-local is local time, send it as UTC
                     startDate: new Date(formData.startDate).toISOString(),
                     endDate: new Date(formData.endDate).toISOString(),
+                    recurrence: payload,
                 },
                 { headers: { Authorization: `Bearer ${user.token}` } },
             );
@@ -114,6 +149,21 @@ const CreateEvent = () => {
                     />
                 </div>
 
+                <div className="mb-4">
+                    <label className="block text-sm mb-1">Tags (comma separated)</label>
+                    <input
+                        type="text"
+                        value={formData.tags}
+                        onChange={(e) =>
+                            setFormData({
+                                ...formData,
+                                tags: e.target.value,
+                            })
+                        }
+                        className="w-full p-2 border rounded"
+                    />
+                </div>
+
                 <div className="flex flex-col sm:flex-row gap-3 mb-4">
                     <div className="flex-1 min-w-0">
                         <label className="block text-sm mb-1">Start *</label>
@@ -153,6 +203,85 @@ const CreateEvent = () => {
                             </p>
                         )}
                     </div>
+                </div>
+                <div className="mb-4">
+                    <label className="flex items-center gap-2 text-sm mb-2">
+                        <input
+                            type="checkbox"
+                            checked={formData.recurrence.enabled}
+                            onChange={(e) =>
+                                setFormData({
+                                    ...formData,
+                                    recurrence: {
+                                        ...formData.recurrence,
+                                        enabled: e.target.checked,
+                                    }
+                                })
+                            }
+                        />
+                        Repeat event 
+                    </label>
+                    {formData.recurrence.enabled && (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 border rounded bg-gray-50">
+                            <div>
+                                <label className="block text-sm mb-1">Frequency</label>
+                                <select
+                                    value={formData.recurrence.frequency}
+                                    onChange={(e) =>
+                                        setFormData({
+                                            ...formData,
+                                            recurrence: {
+                                                ...formData.recurrence,
+                                                frequency: e.target.value,
+                                            }
+                                        })
+                                    }
+                                    className="w-full p-2 border rounded"
+                                >
+                                    <option value="daily">Daily</option>
+                                    <option value="weekly">Weekly</option>
+                                    <option value="monthly">Monthly</option>
+                                    <option value="yearly">Yearly</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm mb-1">Repeat Every</label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    value={formData.recurrence.interval}
+                                    onChange={(e) =>
+                                        setFormData({
+                                            ...formData,
+                                            recurrence: {
+                                                ...formData.recurrence,
+                                                interval: Number(e.target.value),
+                                            },
+                                        })
+                                    }
+                                    className="w-full p-2 border rounded"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm mb-1">Repeat Until</label>
+                                <input
+                                    type="date"
+                                    value={formData.recurrence.endDate}
+                                    onChange={(e) =>
+                                        setFormData({
+                                            ...formData,
+                                            recurrence: {
+                                                ...formData.recurrence,
+                                                endDate: e.target.value,
+                                            },
+                                        })
+                                    }
+                                    className="w-full p-2 border rounded"
+                                />
+                            </div>
+                        </div>
+                    )}
                 </div>
                 <div className="mb-4">
                     <label className="block text-sm mb-1">Location</label>
