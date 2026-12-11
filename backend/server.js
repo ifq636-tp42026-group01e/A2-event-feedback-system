@@ -6,7 +6,7 @@ const connectDB = require('./config/db');
 dotenv.config();
 
 const app = express();
-
+app.set('trust proxy',1)
 app.use(cors());
 app.use(express.json());
 app.use('/api/auth', require('./routes/authRoutes'));
