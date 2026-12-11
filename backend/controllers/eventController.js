@@ -95,8 +95,13 @@ const getOpenEvents = async (req, res) => {
         });
 
         // use the model method so the window rule is only written in one place
-        const openEvents = events.filter((event) => event.isFeedbackOpen());
-        res.json(openEvents);
+        const openEvents= events.filter((event)=>event.isFeedbackOpen());
+        const filter = new EventFilter(openEvents);
+        if (req.query.tags){
+            String(req.query.tags)
+            .string(',')
+            .forEach((tag)=> filter.addTag(tag));
+        }
         // run matches across all events keeping only events with active tags
         const filteredOpenEvents = filter.apply();
         res.json(filteredOpenEvents);

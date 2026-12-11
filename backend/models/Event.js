@@ -30,8 +30,8 @@ const eventSchema = new mongoose.Schema({
     },   
     recurrence: {
         enabled: {type: Boolean, default: false},
-        frequency: {type: String, 
-            enum: ['daily', 'weekly', 'monthly', 'yearly'],
+        frequency: {type: String,  
+            enum: ['none','daily', 'weekly', 'monthly', 'yearly'],
             default: 'none'
         },
     interval: {
