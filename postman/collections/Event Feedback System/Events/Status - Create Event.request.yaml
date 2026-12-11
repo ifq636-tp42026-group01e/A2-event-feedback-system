@@ -14,8 +14,9 @@ scripts:
       code: |-
           // dates are relative to now so the feedback window is always still open
           // feedback window is 10 days after end of event 
-          // this creates an event that starts tomorrow 
-          const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          // this creates an event that starts yesterday (24 h ago)
+          // Draft -> Open is rejected until an event has started 
+          const start = new Date(Date.now() - 24 * 60 * 60 * 1000);
           // and runs for 2 hours
           const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
           pm.collectionVariables.set('status_start', start.toISOString());

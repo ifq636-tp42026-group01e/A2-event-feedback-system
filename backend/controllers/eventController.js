@@ -149,6 +149,13 @@ const updateEventStatus = async (req, res) => {
             });
         }
 
+        if (status === 'open' && Date.now() <= event.startDate.getTime()) {
+            return res.status(400).json({
+                message:
+                    "This event hasn't started yet, so feedback cannot be opened",
+            });
+        }
+
         event.status = status;
         await event.save();
         if (status === 'open') {

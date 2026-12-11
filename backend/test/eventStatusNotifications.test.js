@@ -32,6 +32,7 @@ describe('updateEventStatus()', () => {
             save: sinon.stub().resolves(),
             organiser: organiser._id,
             closesAt: new Date(Date.now() + 1000000), // 1000 seconds in the future
+            startDate: new Date(Date.now() - 1000000), // 1000 seconds ago
         };
 
         const req = {
@@ -143,6 +144,49 @@ describe('updateEventStatus()', () => {
         ).to.equal(true);
     });
 
+    it("does not save or publish when a draft that hasn't started is opened (400, FR-N1 AC3)", async () => {
+        const organiser = makeUser(new mongoose.Types.ObjectId().toString());
+
+        const fakeEvent = {
+            _id: new mongoose.Types.ObjectId(),
+            title: 'Test Event Submitted',
+            status: 'draft',
+            save: sinon.stub().resolves(),
+            organiser: organiser._id,
+            closesAt: new Date(Date.now() + 1000000), // 1000 seconds in the future
+            startDate: new Date(Date.now() + 1000000), // 1000 seconds in the future
+        };
+
+        const req = {
+            user: organiser,
+            params: { id: fakeEvent._id.toString() },
+            body: { status: 'open' },
+        };
+
+        const findEventStub = sinon.stub(Event, 'findById').resolves(fakeEvent);
+
+        const publishStub = sinon
+            .stub(EventBus.getInstance(), 'publish')
+            .resolves();
+
+        const res = mockRes();
+
+        await updateEventStatus(req, res);
+
+        expect(findEventStub.calledWith(req.params.id)).to.equal(true);
+        expect(publishStub.called).to.equal(false);
+        expect(res.status.calledWith(400)).to.equal(true);
+        expect(fakeEvent.save.called).to.equal(false);
+        expect(fakeEvent.status).to.equal('draft');
+        expect(
+            res.json.calledWith({
+                message:
+                    "This event hasn't started yet, so feedback cannot be opened",
+            }),
+        ).to.equal(true);
+        expect(publishStub.called).to.equal(false);
+    });
+
     it('still returns the opened event (200) and logs when publish rejects (NFR-N1)', async () => {
         const organiser = makeUser(new mongoose.Types.ObjectId().toString());
         const errorStub = sinon.stub(console, 'error');
@@ -153,6 +197,7 @@ describe('updateEventStatus()', () => {
             save: sinon.stub().resolves(),
             organiser: organiser._id,
             closesAt: new Date(Date.now() + 1000000), // 1000 seconds in the future
+            startDate: new Date(Date.now() - 1000000), // 1000 seconds ago
         };
 
         const req = {
