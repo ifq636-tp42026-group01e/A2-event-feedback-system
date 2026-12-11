@@ -2,7 +2,7 @@ const { expect } = require('chai');
 const sinon = require('sinon');
 const Event = require('../models/Event');
 
-describe('Event isFeedbackOpen()', () => {
+describe('Event isFeedbackOpen() Function Test', () => {
     const start = new Date('2026-11-01T09:00:00Z');
     const end = new Date('2026-11-01T17:00:00Z');
     const closesAt = end.getTime() + 240 * 60 * 60 * 1000;

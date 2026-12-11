@@ -1,0 +1,14 @@
+$kind: http-request
+url: '{{baseUrl}}/api/auth/login'
+method: POST
+body:
+    type: json
+    content: '{ "email": { "$ne": null }, "password": { "$ne": null } }'
+scripts:
+    - type: afterResponse
+      code: |-
+          // NFR-D4 AC1 - objects instead of strings are rejected before any query runs
+          pm.test('returns 400', () => pm.response.to.have.status(400));
+          pm.test('no token returned', () => pm.expect(pm.response.json().token).to.be.undefined);
+      language: text/javascript
+order: 4858

@@ -1,0 +1,35 @@
+$kind: http-request
+url: '{{baseUrl}}/api/notifications'
+method: GET
+auth:
+    type: bearer
+    credentials:
+        token: '{{organiser_token}}'
+scripts:
+    - type: afterResponse
+      code: |-
+          const list = pm.response.json();
+
+          pm.test('FR-N4 - status is 200', () => pm.response.to.have.status(200));
+
+          pm.test('FR-N4 - returns a list, newest first', () => {
+              pm.expect(list).to.be.an('array');
+              for (let i = 1; i < list.length; i++) {
+                  pm.expect(new Date(list[i - 1].createdAt) >= new Date(list[i].createdAt)).to.be.true;
+              }
+          });
+
+          pm.test('FR-N4 - at least one notification exists (created by the Feedback folder)', () => {
+              pm.expect(list.length).to.be.above(0);
+          });
+
+          //Mark as Read depends on the notification_id
+          //Notification comes from the feedback submitted in the Feedback folder
+          if (list.length > 0) pm.collectionVariables.set('notification_id', list[0]._id)
+              
+          const expected_unread_count = list.filter((n) => n.read === false).length;
+          pm.collectionVariables.set('full_list', list.length === 50);
+          pm.collectionVariables.set('expected_unread_count', expected_unread_count);
+
+      language: text/javascript
+order: 1000

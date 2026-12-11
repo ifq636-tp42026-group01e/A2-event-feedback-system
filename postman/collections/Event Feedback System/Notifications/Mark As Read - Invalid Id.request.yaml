@@ -1,0 +1,21 @@
+$kind: http-request
+url: '{{baseUrl}}/api/notifications/not-an-id/read'
+method: PATCH
+
+auth:
+    type: bearer
+    credentials:
+        token: '{{organiser_token}}'
+scripts:
+    - type: afterResponse
+      code: |-
+          const body = pm.response.json();
+
+          pm.test('FR-N4 - status is 404', () => pm.response.to.have.status(404));
+
+          pm.test('FR-N4 - returns not found message for an invalid ID', () => {
+              pm.expect(body.message).to.equal('Notification not found');
+          });
+
+      language: text/javascript
+order: 5000

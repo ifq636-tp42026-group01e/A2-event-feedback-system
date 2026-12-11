@@ -1,0 +1,21 @@
+$kind: http-request
+url: '{{baseUrl}}/api/notifications/{{notification_id}}/read'
+method: PATCH
+
+auth:
+    type: bearer
+    credentials:
+        token: '{{attendee_token}}'
+scripts:
+    - type: afterResponse
+      code: |-
+          const body = pm.response.json();
+
+          pm.test('NFR-N3 - status is 403', () => pm.response.to.have.status(403));
+
+          pm.test('NFR-N3 - returns the ownership error message', () => {
+              pm.expect(body.message).to.equal('You can only update your own notifications');
+          });
+
+      language: text/javascript
+order: 3000
