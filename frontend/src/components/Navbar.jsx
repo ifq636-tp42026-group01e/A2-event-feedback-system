@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 
 // links for each role
 const navLinks = {
@@ -15,6 +16,7 @@ const navLinks = {
 const Navbar = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
+    const { unreadCount } = useNotifications();
 
     const handleLogout = () => {
         logout();
@@ -34,6 +36,19 @@ const Navbar = () => {
                                 {link.label}
                             </Link>
                         ))}
+                        {/* bell is shown for every role */}
+                        <Link
+                            to="/notifications"
+                            className="mr-4 relative"
+                            aria-label="Notifications"
+                        >
+                            🔔
+                            {unreadCount > 0 && (
+                                <span className="absolute -top-0 -right-3 inline-flex items-center justify-center px-1.5 py-1 text-xs leading-none text-white bg-red-500 rounded-full">
+                                    {unreadCount}
+                                </span>
+                            )}
+                        </Link>
                         <button
                             onClick={handleLogout}
                             className="bg-red-500 px-4 py-2 rounded hover:bg-red-700"
