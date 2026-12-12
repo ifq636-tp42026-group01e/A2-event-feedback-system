@@ -26,7 +26,7 @@ const createOrganiserRequest = async (req, res) => {
     if (reason.length > MAX_REASON_LENGTH) {
         return res.status(400).json({
             message: 'Validation fail',
-            errors: { reason: 'Must be 255 characters or less' },
+            errors: { reason: `Must be ${MAX_REASON_LENGTH} characters or less` },
         });
     }
 

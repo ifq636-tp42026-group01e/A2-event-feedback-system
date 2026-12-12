@@ -36,7 +36,6 @@ const Navbar = () => {
                                 {link.label}
                             </Link>
                         ))}
-                        {/* bell is shown for every role */}
                         <Link
                             to="/notifications"
                             className="mr-4 relative"

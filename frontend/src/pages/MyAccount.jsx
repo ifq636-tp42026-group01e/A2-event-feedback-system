@@ -25,6 +25,8 @@ const MyAccount = () => {
     const [loading, setLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
+    const [submitError, setSubmitError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
         const fetchRequest = async () => {
@@ -44,7 +46,7 @@ const MyAccount = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setErrorMessage('');
+        setSubmitError('');
         setSuccessMessage('');
 
         if (!reason.trim()) {
@@ -52,10 +54,11 @@ const MyAccount = () => {
             return;
         }
         if (reason.trim().length > MAX_REASON_LENGTH) {
-            setReasonError('Must be 255 characters or less');
+            setReasonError(`Must be ${MAX_REASON_LENGTH} characters or less`);
             return;
         }
         setReasonError('');
+        setSubmitting(true);
 
         try {
             const response = await axiosInstance.post(
@@ -69,13 +72,26 @@ const MyAccount = () => {
         } catch (error) {
             if (error.response?.data?.errors?.reason) {
                 setReasonError(error.response.data.errors.reason);
+            } else if (error.response?.status === 409) {
+                // already pending (eg sent from another tab) - refresh the status card
+                setSubmitError(error.response.data.message);
+                try {
+                    const latest = await axiosInstance.get(
+                        '/api/organiser-requests/mine',
+                        { headers: { Authorization: `Bearer ${user.token}` } },
+                    );
+                    setRequest(latest.data);
+                } catch (err) {
+                    // keep showing the 409 message
+                }
             } else {
-                setErrorMessage(
+                setSubmitError(
                     error.response?.data?.message ||
                         'Could not send your request. Please try again.',
                 );
             }
         }
+        setSubmitting(false);
     };
 
     // form only shows if they've never made request or were rejected
@@ -110,6 +126,7 @@ const MyAccount = () => {
 
                     <Alert type="success" message={successMessage} />
                     <Alert type="error" message={errorMessage} />
+                    <Alert type="error" message={submitError} />
 
                     {loading && <p className="text-gray-600">Loading...</p>}
 
@@ -144,12 +161,16 @@ const MyAccount = () => {
                     {/* new request - shows form */}
                     {!loading && !errorMessage && canRequest && (
                         <form onSubmit={handleSubmit} noValidate>
-                            <label className="block text-sm mb-1">
+                            <label
+                                htmlFor="reason"
+                                className="block text-sm mb-1"
+                            >
                                 {request
                                     ? 'Send a new request'
                                     : 'Why do you want organiser access?'}
                             </label>
                             <textarea
+                                id="reason"
                                 rows="3"
                                 value={reason}
                                 onChange={(e) => setReason(e.target.value)}
@@ -166,9 +187,12 @@ const MyAccount = () => {
                             <div className="flex justify-end mt-2">
                                 <button
                                     type="submit"
-                                    className="bg-green-600 text-white px-4 py-2 rounded"
+                                    disabled={submitting}
+                                    className="bg-green-600 text-white px-4 py-2 rounded disabled:opacity-50"
                                 >
-                                    Request access
+                                    {submitting
+                                        ? 'Sending...'
+                                        : 'Request access'}
                                 </button>
                             </div>
                         </form>
