@@ -1,0 +1,32 @@
+$kind: http-request
+url: '{{baseUrl}}/api/organiser-requests?status=pending'
+method: GET
+auth:
+    type: bearer
+    credentials:
+        token: '{{admin_token}}'
+scripts:
+    - type: afterResponse
+      code: |-
+          const requests = pm.response.json();
+          const priya = requests.find((r) => r.user.email === 'priya.patel@example.com');
+          const other = requests.find((r) => r.user.email !== 'priya.patel@example.com');
+
+          pm.test('status is 200', () => pm.response.to.have.status(200));
+          pm.test('AC1 - only pending requests', () => requests.forEach((r) => pm.expect(r.status).to.equal('pending')));
+          pm.test('AC1 - shows name, email, reason and date', () => {
+              pm.expect(priya.user.name).to.equal('Priya Patel');
+              pm.expect(priya).to.have.property('reason');
+              pm.expect(priya).to.have.property('createdAt');
+          });
+          pm.test('AC1 - oldest first', () => {
+              for (let i = 1; i < requests.length; i++) {
+                  pm.expect(new Date(requests[i].createdAt) >= new Date(requests[i - 1].createdAt)).to.be.true;
+              }
+          });
+
+          // Priya (seed) gets approved, the main attendee's request from Send Request - Success gets rejected
+          pm.collectionVariables.set('approve_request_id', priya._id);
+          pm.collectionVariables.set('reject_request_id', other._id);
+      language: text/javascript
+order: 3000
