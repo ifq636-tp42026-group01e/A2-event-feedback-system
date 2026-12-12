@@ -24,7 +24,9 @@ describe('CreateOrganiserRequest Function Test', () => {
     });
 
     it('should create a pending request and return 201', async () => {
-        sinon.stub(OrganiserRequest, 'findOne').resolves(null);
+        const findOneStub = sinon
+            .stub(OrganiserRequest, 'findOne')
+            .resolves(null);
         const createStub = sinon
             .stub(OrganiserRequest, 'create')
             .resolves({ status: 'pending' });
@@ -36,6 +38,10 @@ describe('CreateOrganiserRequest Function Test', () => {
         await createOrganiserRequest(req, res);
 
         expect(res.status.calledWith(201)).to.be.true;
+        // only a pending req should block a new one
+        expect(
+            findOneStub.calledWith({ user: req.user._id, status: 'pending' }),
+        ).to.be.true;
         // reason is saved trimmed
         expect(createStub.firstCall.args[0].reason).to.equal(
             'Running the study group',
@@ -82,15 +88,28 @@ describe('CreateOrganiserRequest Function Test', () => {
         expect(findStub.called).to.be.false;
     });
 
-    it('should return 400 if the reason is over 300 characters', async () => {
+    it('should return 400 if the reason is over 255 characters', async () => {
         const res = makeRes();
 
         await createOrganiserRequest(
-            makeReq('attendee', { reason: 'a'.repeat(301) }),
+            makeReq('attendee', { reason: 'a'.repeat(256) }),
             res,
         );
 
         expect(res.status.calledWith(400)).to.be.true;
+    });
+
+    it('should accept a reason of exactly 255 characters', async () => {
+        sinon.stub(OrganiserRequest, 'findOne').resolves(null);
+        sinon.stub(OrganiserRequest, 'create').resolves({ status: 'pending' });
+        const res = makeRes();
+
+        await createOrganiserRequest(
+            makeReq('attendee', { reason: 'a'.repeat(255) }),
+            res,
+        );
+
+        expect(res.status.calledWith(201)).to.be.true;
     });
 
     it('should return 400 if the reason is not a string', async () => {
