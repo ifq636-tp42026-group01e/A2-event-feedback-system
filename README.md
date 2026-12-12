@@ -12,9 +12,11 @@ This application is forked from the unit's task manager starter project.
 
 ### Accessing The App
 
-**Live App (EC2):** [http://3.27.143.99/](http://3.27.143.99/)
+The app runs on two EC2 instances behind an AWS Application Load Balancer (ALB).
 
-![deployed shot](docs/deployed.png)
+**ALB:** `http://<TODO-UPDATE-WITH-LINK-DURING-README-CHECK>`
+
+Port 80 is limited to authorised IPs (unit security rules), so the app isn't public.
 
 ### Known Deployment Limitation
 
@@ -46,6 +48,8 @@ Download, install and verify:
     - Remotely via [Atlas](https://www.mongodb.com/products/platform/atlas-database)
 
 #### Steps
+
+<!-- NEED TO UPDATE THIS DURING README CHECK TOO -->
 
 1. Clone the repo, and install packages
 
@@ -102,9 +106,9 @@ Backend unit tests with Mocha:
 npm test --prefix backend
 ```
 
-## Deployment (manual)
+## Deployment
 
-CI/CD is out of scope for this assignment. Deployment is done manually over SSH.
+Merges to `main` deploy automatically to both instances with GitHub Actions (`.github/workflows/cd.yml`). Pull requests run the backend tests and secret scan (`.github/workflows/ci.yml`), and `main` can't be merged into unless those pass.
 
 #### First setup
 
@@ -247,4 +251,4 @@ On EC2 nginx serves on port 80. `/api` requests are sent to the Express backend 
 - HTTP only, no HTTPS or domain name.
 - Organiser accounts can only be created through the seed script, not the register page.
 - Automated tests only cover the backend (some Mocha unit tests plus the Postman collection). There are no frontend tests.
-- Deployment is manual, no CI/CD.
+- No staging environment - merges to `main` go straight to the live instances.

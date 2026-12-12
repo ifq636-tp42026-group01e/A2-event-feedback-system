@@ -1,0 +1,91 @@
+# Deploys main to both EC2 instances after a merge.
+# Tests already ran on the PR (ci.yml + the main ruleset), so this only deploys.
+
+# Runs on the self-hosted runners on the instances, one instance at a time
+# so the ALB always has one healthy target while the other restarts.
+name: Deploy
+
+on:
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+
+# if two merges land close together, finish the first deploy before starting the next
+concurrency:
+    group: deploy-prod
+    cancel-in-progress: false
+
+jobs:
+    deploy:
+        strategy:
+            # one instance at a time = rolling deploy
+            # eg
+            # if EC2 instance-A fails
+            #  EC2 instance-B is cancelled and keeps running the old version
+            # this way we always have >1 instance healthy
+            max-parallel: 1
+            fail-fast: true
+            matrix:
+                instance: [efs-a2-a, efs-a2-b]
+
+        runs-on: [self-hosted, '${{ matrix.instance }}']
+
+        env:
+            # the runner kills everything the job started when the job ends
+            # blanking this stops it killing the pm2 daemon (ie, the app)
+            RUNNER_TRACKING_ID: ''
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: 22
+
+            # setup-node gives the job its own node
+            # so pm2 has to be installed into it
+            - name: Install pm2
+              run: npm install -g pm2
+
+            # checkout deletes untracked files every run
+            # so .env is rebuilt from repo secrets
+            - name: Write backend .env
+              working-directory: backend
+              env:
+                  MONGO_URI: ${{ secrets.PROD_MONGO_URI }}
+                  JWT_SECRET: ${{ secrets.PROD_JWT_SECRET }}
+              run: printf 'MONGO_URI=%s\nJWT_SECRET=%s\nPORT=5001\n' "$MONGO_URI" "$JWT_SECRET" > .env
+
+            # first deploy starts the pm2 process
+            # later deploys restart it
+            - name: Deploy backend
+              working-directory: backend
+              run: |
+                  npm ci --omit=dev
+                  pm2 restart backend --update-env || pm2 start "npm run start" --name backend
+
+            # Actions sets CI=true, which makes react-scripts fail the build
+            - name: Build frontend
+              working-directory: frontend
+              env:
+                  CI: false
+              run: |
+                  npm ci
+                  npm run build
+
+            - name: Deploy frontend
+              working-directory: frontend
+              run: pm2 restart frontend || pm2 serve build/ 3000 --name frontend --spa
+
+            # goes through nginx like the ALB does
+            # health returns 503 if the db isn't connected
+            # so a bad deploy fails here and stops the next instance from deploying
+            - name: Health check
+              run: curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost/api/health
+
+            - name: pm2 status
+              run: pm2 status
