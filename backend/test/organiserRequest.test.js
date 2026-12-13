@@ -319,7 +319,7 @@ describe('DecideOrganiserRequest Function Test', () => {
         expect(res.status.calledWith(500)).to.be.true;
     });
 
-    it('should save a reason, trimmed when request is rejected', async () => {
+    it('should save a reason, trimmed when request is rejected (FR-N6 AC3)', async () => {
         const updated = {
             user: new mongoose.Types.ObjectId(),
             status: 'rejected',
@@ -339,6 +339,29 @@ describe('DecideOrganiserRequest Function Test', () => {
         expect(updateStub.firstCall.args[1].decisionReason).to.equal(
             'Not enough detail',
         );
+        expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+    });
+
+    it('should ignore the reason when the request is approved (FR-N6 AC3)', async () => {
+        const updated = {
+            user: new mongoose.Types.ObjectId(),
+            status: 'approved',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+        const userStub = sinon.stub(User, 'findByIdAndUpdate').resolves({});
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'approved');
+        req.body.decisionReason = 'Welcome aboard';
+        await decideOrganiserRequest(req, res);
+
+        expect(res.json.calledWith(updated)).to.be.true;
+        expect(userStub.calledOnce).to.equal(true);
+        expect(updateStub.firstCall.args[1].status).to.equal('approved');
+        expect(updateStub.firstCall.args[1].decisionReason).to.be.undefined;
         expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
     });
 });
