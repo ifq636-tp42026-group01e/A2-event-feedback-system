@@ -14,6 +14,8 @@ const organiserRequestSchema = new mongoose.Schema(
             default: 'pending',
         },
         decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        //admins optional reason, only saved
+        decisionReason: { type: String, trim: true, maxlength: 255 },
         decidedAt: { type: Date },
     },
     { timestamps: true },

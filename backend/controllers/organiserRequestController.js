@@ -116,6 +116,21 @@ const decideOrganiserRequest = async (req, res) => {
     }
 
     const { decision } = req.body;
+
+    const decisionReason =
+        typeof req.body.decisionReason === 'string'
+            ? req.body.decisionReason.trim()
+            : '';
+
+    if (decisionReason.length > MAX_REASON_LENGTH) {
+        return res.status(400).json({
+            message: 'Validation fail',
+            errors: {
+                decisionReason: `Must be ${MAX_REASON_LENGTH} characters or less`,
+            },
+        });
+    }
+
     if (typeof decision !== 'string' || !DECISIONS.includes(decision)) {
         return res.status(400).json({
             message: 'Validation fail',
@@ -124,14 +139,19 @@ const decideOrganiserRequest = async (req, res) => {
     }
 
     try {
+        const organiserUpdate = {
+            status: decision,
+            decidedBy: req.user._id,
+            decidedAt: new Date(),
+        };
+
+        if (decision === 'rejected' && decisionReason !== '') {
+            organiserUpdate.decisionReason = decisionReason;
+        }
         // only matches if it's still pending, so the check and the update happen in one step
         const request = await OrganiserRequest.findOneAndUpdate(
             { _id: req.params.id, status: 'pending' },
-            {
-                status: decision,
-                decidedBy: req.user._id,
-                decidedAt: new Date(),
-            },
+            organiserUpdate,
             { new: true },
         );
 
