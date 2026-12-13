@@ -3,6 +3,7 @@ const Feedback = require('../models/Feedback');
 const mongoose = require('mongoose');
 const EventBus = require('../events/EventBus');
 const EVENT_NAMES = require('../events/eventNames');
+const EventFilter = require('../utils/EventFilter'). getOpenEvents
 
 const createEvent = async (req, res) => {
     const { title, description, location, startDate, endDate, tags, recurrence } = req.body;
@@ -100,7 +101,7 @@ const getOpenEvents = async (req, res) => {
         const filter = new EventFilter(openEvents);
         if (req.query.tags){
             String(req.query.tags)
-            .string(',')
+            .split(',')
             .forEach((tag)=> filter.addTag(tag));
         }
         // run matches across all events keeping only events with active tags
