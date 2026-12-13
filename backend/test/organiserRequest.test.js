@@ -318,4 +318,27 @@ describe('DecideOrganiserRequest Function Test', () => {
         expect(revertStub.firstCall.args[1].status).to.equal('pending');
         expect(res.status.calledWith(500)).to.be.true;
     });
+
+    it('should save a reason, trimmed when request is rejected', async () => {
+        const updated = {
+            user: new mongoose.Types.ObjectId(),
+            status: 'rejected',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'rejected');
+        req.body.decisionReason = ' Not enough detail ';
+        await decideOrganiserRequest(req, res);
+
+        expect(res.json.calledWith(updated)).to.be.true;
+        expect(updateStub.firstCall.args[1].status).to.equal('rejected');
+        expect(updateStub.firstCall.args[1].decisionReason).to.equal(
+            'Not enough detail',
+        );
+        expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+    });
 });
