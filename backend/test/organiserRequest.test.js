@@ -364,4 +364,45 @@ describe('DecideOrganiserRequest Function Test', () => {
         expect(updateStub.firstCall.args[1].decisionReason).to.be.undefined;
         expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
     });
+
+    it('should return 400 if the reason is over 255 characters (FR-N6 AC3)', async () => {
+        const updateStub = sinon.stub(OrganiserRequest, 'findOneAndUpdate');
+
+        const userStub = sinon.stub(User, 'findByIdAndUpdate').resolves({});
+
+        const req = makeDecideReq('admin', 'rejected');
+        const res = makeRes();
+        req.body.decisionReason = 'a'.repeat(256);
+        await decideOrganiserRequest(req, res);
+
+        expect(updateStub.called).to.equal(false);
+        expect(userStub.calledOnce).to.equal(false);
+        expect(res.status.calledWith(400)).to.equal(true);
+        expect(res.json.firstCall.args[0].errors.decisionReason).to.equal(
+            'Must be 255 characters or less',
+        );
+    });
+
+    it('should ignore a reason that is not a string (FR-N6 AC3)', async () => {
+        const updated = {
+            user: new mongoose.Types.ObjectId(),
+            status: 'rejected',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'rejected');
+        req.body.decisionReason = { $ne: '' };
+        await decideOrganiserRequest(req, res);
+
+        expect(res.json.calledWith(updated)).to.be.true;
+        expect(updateStub.firstCall.args[1].status).to.equal('rejected');
+        expect(updateStub.firstCall.args[1]).to.not.have.property(
+            'decisionReason',
+        );
+        expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+    });
 });
