@@ -185,7 +185,6 @@ const handleSeriesAction = async (action) => {
         );
 
         const data = await res.json();
-        console.log('SERIES RESPONSE:', data);
 
         if (!res.ok) {
             throw new Error(data.message || 'Failed to update series');
