@@ -26,7 +26,7 @@ const mockQuery = (result) => ({
 });
 
 describe('notificationController (FR-N4, IFQ636A2-3)', () => {
-    const userId = mongoose.Types.ObjectId();
+    const userId = new mongoose.Types.ObjectId();
     let req;
     let res;
 
@@ -52,7 +52,8 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
         });
 
         it('returns a 404 for a valid notification id not found in DB', async () => {
-            req.params.notificationId = '000000000000';
+            req.params.notificationId =
+                new mongoose.Types.ObjectId().toString();
             const findStub = sinon.stub(Notification, 'findById');
 
             await markAsRead(req, res);
@@ -68,7 +69,7 @@ describe('notificationController (FR-N4, IFQ636A2-3)', () => {
             req.params.notificationId =
                 new mongoose.Types.ObjectId().toString();
             const fakeDocument = {
-                recipient: mongoose.Types.ObjectId(),
+                recipient: new mongoose.Types.ObjectId(),
                 event: req.params.notificationId,
                 read: false,
                 save: sinon.stub().resolves(),

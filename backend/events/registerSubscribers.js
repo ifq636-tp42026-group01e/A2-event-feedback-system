@@ -1,10 +1,11 @@
 const EventBus = require('./EventBus');
 const NewFeedbackSubscriber = require('./subscribers/NewFeedbackSubscriber');
+const EventOpenedSubscriber = require('./subscribers/EventOpenedSubscriber');
 const EVENT_NAMES = require('./eventNames');
 
 const SUBSCRIPTIONS = [
     [EVENT_NAMES.FEEDBACK_SUBMITTED, NewFeedbackSubscriber],
-    // ['event.opened', Eve]
+    [EVENT_NAMES.EVENT_OPENED, EventOpenedSubscriber],
 ];
 
 function registerSubscribers() {

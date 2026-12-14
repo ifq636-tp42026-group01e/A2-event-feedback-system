@@ -1,9 +1,11 @@
 const NewFeedbackNotification = require('./types/NewFeedbackNotification');
+const FeedbackOpenedNotification = require('./types/FeedbackOpenedNotification');
 const NOTIFICATION_TYPES = require('./notificationTypes');
 
 class NotificationFactory {
     static #types = {
         [NOTIFICATION_TYPES.NEW_FEEDBACK]: NewFeedbackNotification,
+        [NOTIFICATION_TYPES.FEEDBACK_OPENED]: FeedbackOpenedNotification,
     };
 
     static create(type, payload) {

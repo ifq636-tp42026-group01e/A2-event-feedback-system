@@ -9,9 +9,10 @@
     "dev": "nodemon server.js",
     "prod": "node server.js",
     "drop": "node db/drop.js",
-    "reset": "npm run drop && npm run seed:users && npm run seed:events",
+    "reset": "npm run drop && npm run seed:users && npm run seed:events && npm run seed:requests",
     "seed:users": "node db/seedUsers.js",
     "seed:events": "node db/seedEvents.js",
+    "seed:requests": "node db/seedRequests.js",
     "drop:events": "node db/dropEvents.js",
     "reset:events": "npm run drop:events && npm run seed:events"
   },
@@ -23,7 +24,7 @@
     "express": "^4.17.1",
     "express-rate-limit": "^8.7.5",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^6.13.13"
+    "mongoose": "^9.13.3"
   },
   "devDependencies": {
     "esm": "^3.2.25",

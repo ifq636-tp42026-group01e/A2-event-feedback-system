@@ -1,0 +1,19 @@
+$kind: http-request
+url: '{{baseUrl}}/api/organiser-requests'
+method: POST
+body:
+    type: json
+    content: |-
+        {
+            "reason": "Organisers should not be able to ask"
+        }
+auth:
+    type: bearer
+    credentials:
+        token: '{{organiser_token}}'
+scripts:
+    - type: afterResponse
+      code: |-
+          pm.test('AC4 - status is 403', () => pm.response.to.have.status(403));
+      language: text/javascript
+order: 8000

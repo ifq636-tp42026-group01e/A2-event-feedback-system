@@ -63,3 +63,18 @@ variables:
     - key: mf_other_id
       value: ''
       disabled: false
+    - key: status_start
+      value: ''
+      disabled: false
+    - key: status_end
+      value: ''
+      disabled: false
+    - key: notification_id
+      value: ''
+      disabled: false
+    - key: full_list
+      value: ''
+      disabled: false
+    - key: expected_unread_count
+      value: ''
+      disabled: false
