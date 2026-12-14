@@ -494,4 +494,38 @@ describe('DecideOrganiserRequest Function Test', () => {
             'Not enough detail',
         );
     });
+
+    it('should return 409, and does not publish or change the role when the request was already decided', async () => {
+        const existing = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'approved',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(null);
+
+        const findStub = sinon
+            .stub(OrganiserRequest, 'findById')
+            .resolves(existing);
+
+        const userStub = sinon.stub(User, 'findByIdAndUpdate');
+        const publishStub = sinon.stub(EventBus.getInstance(), 'publish');
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'rejected');
+        req.body.decisionReason = 'Not enough detail';
+
+        await decideOrganiserRequest(req, res);
+
+        expect(res.status.calledWith(409)).to.be.true;
+        expect(res.json.firstCall.args[0].message).to.equal(
+            'This request has already been approved',
+        );
+        expect(updateStub.firstCall.args[0].status).to.equal('pending');
+        expect(findStub.calledOnceWith(req.params.id)).to.equal(true);
+        expect(publishStub.called).to.equal(false);
+        expect(userStub.called).to.equal(false);
+    });
 });
