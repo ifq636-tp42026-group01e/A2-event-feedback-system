@@ -10,6 +10,8 @@ const {
     getOrganiserRequests,
     decideOrganiserRequest,
 } = require('../controllers/organiserRequestController');
+const EventBus = require('../events/EventBus');
+const EVENT_NAMES = require('../events/eventNames');
 
 const makeRes = () => ({
     status: sinon.stub().returnsThis(),
@@ -321,6 +323,7 @@ describe('DecideOrganiserRequest Function Test', () => {
 
     it('should save a reason, trimmed when request is rejected (FR-N6 AC3)', async () => {
         const updated = {
+            _id: new mongoose.Types.ObjectId(),
             user: new mongoose.Types.ObjectId(),
             status: 'rejected',
         };
@@ -344,6 +347,7 @@ describe('DecideOrganiserRequest Function Test', () => {
 
     it('should ignore the reason when the request is approved (FR-N6 AC3)', async () => {
         const updated = {
+            _id: new mongoose.Types.ObjectId(),
             user: new mongoose.Types.ObjectId(),
             status: 'approved',
         };
@@ -385,6 +389,7 @@ describe('DecideOrganiserRequest Function Test', () => {
 
     it('should ignore a reason that is not a string (FR-N6 AC3)', async () => {
         const updated = {
+            _id: new mongoose.Types.ObjectId(),
             user: new mongoose.Types.ObjectId(),
             status: 'rejected',
         };
@@ -404,5 +409,45 @@ describe('DecideOrganiserRequest Function Test', () => {
             'decisionReason',
         );
         expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+    });
+
+    it('publishes organiser.request.decided without a reason when approved (FR-N6 AC1)', async () => {
+        const updated = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'approved',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+
+        const userStub = sinon.stub(User, 'findByIdAndUpdate').resolves({});
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'approved');
+        req.body.decisionReason = 'Welcome aboard';
+
+        const publishStub = sinon
+            .stub(EventBus.getInstance(), 'publish')
+            .resolves();
+
+        await decideOrganiserRequest(req, res);
+
+        expect(userStub.calledOnce).to.equal(true);
+        expect(publishStub.calledOnce).to.equal(true);
+        expect(
+            publishStub.calledOnceWith(EVENT_NAMES.ORGANISER_REQUEST_DECIDED),
+        ).to.equal(true);
+        expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+        expect(updateStub.firstCall.args[1].status).to.equal('approved');
+
+        expect(res.json.calledWith(updated)).to.equal(true);
+        expect(publishStub.firstCall.args[1]).to.deep.equal({
+            requestId: updated._id.toString(),
+            recipientId: updated.user.toString(),
+            decision: 'approved',
+            decisionReason: undefined,
+        });
     });
 });
