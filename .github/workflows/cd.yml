@@ -48,8 +48,10 @@ jobs:
 
             # setup-node gives the job its own node
             # so pm2 has to be installed into it
-            - name: Install pm2
-              run: npm install -g pm2
+            # node 22 comes with npm 10, but our lock files are made with npm 12
+            # npm 10's `npm ci` says the frontend lock is out of sync (yaml@2), so match npm 12
+            - name: Install npm 12 and pm2
+              run: npm install -g npm@12 pm2
 
             # checkout deletes untracked files every run
             # so .env is rebuilt from repo secrets
