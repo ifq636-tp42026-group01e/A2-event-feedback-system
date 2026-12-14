@@ -24,7 +24,7 @@ jobs:
             # eg
             # if EC2 instance-A fails
             #  EC2 instance-B is cancelled and keeps running the old version
-            # this way we always have >1 instance healthy
+            # this way we always have at least 1 instance healthy
             max-parallel: 1
             fail-fast: true
             matrix:
@@ -58,7 +58,9 @@ jobs:
               env:
                   MONGO_URI: ${{ secrets.PROD_MONGO_URI }}
                   JWT_SECRET: ${{ secrets.PROD_JWT_SECRET }}
-              run: printf 'MONGO_URI=%s\nJWT_SECRET=%s\nPORT=5001\n' "$MONGO_URI" "$JWT_SECRET" > .env
+              run: |
+                  printf 'MONGO_URI=%s\nJWT_SECRET=%s\nPORT=5001\n' "$MONGO_URI" "$JWT_SECRET" > .env
+                  chmod 600 .env
 
             # first deploy starts the pm2 process
             # later deploys restart it
@@ -77,9 +79,15 @@ jobs:
                   npm ci
                   npm run build
 
+            # checkout deletes frontend/build, so pm2 serves a copy outside the work folder
+            # otherwise the frontend is down on this instance until the build finishes
+            # (the ALB still sends it traffic, its health check comes from the backend)
             - name: Deploy frontend
               working-directory: frontend
-              run: pm2 restart frontend || pm2 serve build/ 3000 --name frontend --spa
+              run: |
+                  mkdir -p ~/efs-a2-frontend
+                  rsync -a --delete build/ ~/efs-a2-frontend/
+                  pm2 restart frontend || pm2 serve ~/efs-a2-frontend 3000 --name frontend --spa
 
             # goes through nginx like the ALB does
             # health returns 503 if the db isn't connected
@@ -89,3 +97,7 @@ jobs:
 
             - name: pm2 status
               run: pm2 status
+
+            # so pm2 startup brings the apps back after a reboot
+            - name: Save pm2 process list
+              run: pm2 save
