@@ -528,4 +528,45 @@ describe('DecideOrganiserRequest Function Test', () => {
         expect(publishStub.called).to.equal(false);
         expect(userStub.called).to.equal(false);
     });
+
+    it('rolls back to pending, responds 500 with error and does not publish when the role update fails (FR-N6)', async () => {
+        const updated = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'approved',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+
+        const publishStub = sinon
+            .stub(EventBus.getInstance(), 'publish')
+            .resolves();
+
+        const userStub = sinon
+            .stub(User, 'findByIdAndUpdate')
+            .rejects(new Error('db down'));
+
+        const revertStub = sinon
+            .stub(OrganiserRequest, 'findByIdAndUpdate')
+            .resolves(updated);
+
+        const res = makeRes();
+
+        await decideOrganiserRequest(makeDecideReq('admin', 'approved'), res);
+
+        expect(publishStub.called).to.equal(false);
+        expect(updateStub.firstCall.args[0].status).to.equal('pending');
+        expect(updateStub.firstCall.args[1].status).to.equal('approved');
+        expect(revertStub.firstCall.args[1].status).to.equal('pending');
+        expect(revertStub.firstCall.args[1].$unset).to.have.all.keys(
+            'decidedBy',
+            'decidedAt',
+        );
+        expect(res.json.firstCall.args[0].message).to.equal('db down');
+        expect(revertStub.calledOnce).to.equal(true);
+        expect(userStub.calledOnce).to.equal(true);
+        expect(res.status.calledWith(500)).to.be.true;
+    });
 });
