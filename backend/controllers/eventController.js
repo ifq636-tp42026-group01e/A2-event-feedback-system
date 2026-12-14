@@ -3,7 +3,7 @@ const Feedback = require('../models/Feedback');
 const mongoose = require('mongoose');
 const EventBus = require('../events/EventBus');
 const EVENT_NAMES = require('../events/eventNames');
-const EventFilter = require('../utils/EventFilter'). getOpenEvents
+const EventFilter = require('../utils/EventFilter');
 
 const createEvent = async (req, res) => {
     const { title, description, location, startDate, endDate, tags, recurrence } = req.body;
