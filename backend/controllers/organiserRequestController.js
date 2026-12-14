@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const OrganiserRequest = require('../models/OrganiserRequest');
+const EventBus = require('../events/EventBus');
 const User = require('../models/User');
+const EVENT_NAMES = require('../events/eventNames');
 const MAX_REASON_LENGTH = 255;
 
 const createOrganiserRequest = async (req, res) => {
@@ -101,6 +103,26 @@ const getOrganiserRequests = async (req, res) => {
     }
 };
 
+const publishRequestDecided = (request) => {
+    try {
+        EventBus.getInstance()
+            .publish(EVENT_NAMES.ORGANISER_REQUEST_DECIDED, {
+                requestId: request._id.toString(),
+                recipientId: request.user.toString(),
+                decision: request.status,
+                decisionReason: request.decisionReason,
+            })
+            .catch((error) => {
+                console.error('[EventBus] publish failed:', error.message);
+            });
+    } catch (error) {
+        console.error(
+            '[EventBus] Error publishing request decided',
+            error.message,
+        );
+    }
+};
+
 const DECISIONS = ['approved', 'rejected'];
 // approve or reject a pending request
 // approving also changes the user's role to organiser
@@ -182,7 +204,7 @@ const decideOrganiserRequest = async (req, res) => {
         }
 
         // could add an optional notification to the user here
-
+        publishRequestDecided(request);
         res.json(request);
     } catch (error) {
         res.status(500).json({ message: error.message });
