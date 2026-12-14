@@ -377,7 +377,7 @@ const handleSeriesAction = async (action) => {
                                 Close feedback early
                             </button>
                         )}
-                        {displayStatus(event)!=='open'&&(
+                        {/*{displayStatus(event)!=='open'&&(
                             <button
                                 type='button'
                                 onClick={()=>openSeriesModal(event)}
@@ -385,12 +385,12 @@ const handleSeriesAction = async (action) => {
                             >
                                 Edit/Cancel Series
                             </button>
-                        )}
+                        )}*/}
                     </div>
                 </div>
             ))}
         </div>
-    {seriesModalEvent && (
+    {/*{seriesModalEvent && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg space-y-4">
                 <h2 className="text-lg font-semibold">
@@ -461,7 +461,7 @@ const handleSeriesAction = async (action) => {
                 </div>
             </div>
         </div>
-    )}
+    )}*/}
         </>
     );
 };
