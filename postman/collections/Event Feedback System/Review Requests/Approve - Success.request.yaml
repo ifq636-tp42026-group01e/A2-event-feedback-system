@@ -1,0 +1,21 @@
+$kind: http-request
+url: '{{baseUrl}}/api/organiser-requests/{{approve_request_id}}'
+method: PATCH
+body:
+    type: json
+    content: |-
+        {
+            "decision": "approved"
+        }
+auth:
+    type: bearer
+    credentials:
+        token: '{{admin_token}}'
+scripts:
+    - type: afterResponse
+      code: |-
+          pm.test('AC2 - status is 200', () => pm.response.to.have.status(200));
+          pm.test('AC2 - request is approved', () => pm.expect(pm.response.json().status).to.equal('approved'));
+          pm.test('decidedAt is set', () => pm.expect(pm.response.json().decidedAt).to.not.be.undefined);
+      language: text/javascript
+order: 7000
