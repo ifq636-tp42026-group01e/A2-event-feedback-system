@@ -216,7 +216,14 @@ submitFeedback
 - Publishing is fire-and-forget, so notification failure never affects the feedback response.
 - Payload contains no attendee details, so anonymous feedback stays anonymous.
 - Register subscribers: add an `[eventName, SubscriberClass]` row to `SUBSCRIPTIONS`in `backend/events/registerSubscribers.js` (subscriber class lives in `backend/events/subscribers`)
-- To add notification type: add a class in the `backend/notifications/types/`, add a constant `backend/notifications/notificationTypes.js`, and one entry in the `NotificationFactory`
+- To add a notification type (FR-N6 is a full example):
+    1. Add an event name to `backend/events/eventNames.js`
+    2. Add a notification type constant to `backend/notifications/notificationTypes.js`
+    3. Add a notification class in `backend/notifications/types/` that extends `BaseNotification` and implements `getRecipient()`, `getType()` and `buildMessage()`
+    4. Add one entry to the map in `backend/notifications/NotificationFactory.js`
+    5. Add a subscriber in `backend/events/subscribers/` that creates the notification through the factory and sends it
+    6. Add one row to `SUBSCRIPTIONS` in `backend/events/registerSubscribers.js`
+    7. Publish the event from the controller, fire-and-forget (`.catch` plus `try/catch`), only after the action has fully succeeded
 
 #### Backend
 
