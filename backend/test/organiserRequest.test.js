@@ -569,4 +569,45 @@ describe('DecideOrganiserRequest Function Test', () => {
         expect(userStub.calledOnce).to.equal(true);
         expect(res.status.calledWith(500)).to.be.true;
     });
+
+    it('still responds with the decided request and logs when publish rejects (FR-N6, NFR-N1)', async () => {
+        const updated = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'rejected',
+            decisionReason: 'Not enough detail',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+
+        const userStub = sinon.stub(User, 'findByIdAndUpdate').resolves({});
+
+        const errorStub = sinon.stub(console, 'error');
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'rejected');
+        req.body.decisionReason = 'Not enough detail';
+
+        const publishStub = sinon
+            .stub(EventBus.getInstance(), 'publish')
+            .rejects(new Error('bus down'));
+
+        await decideOrganiserRequest(req, res);
+
+        expect(userStub.called).to.equal(false);
+        expect(publishStub.calledOnce).to.equal(true);
+        expect(res.json.calledWith(updated)).to.equal(true);
+        expect(
+            publishStub.calledOnceWith(EVENT_NAMES.ORGANISER_REQUEST_DECIDED),
+        ).to.equal(true);
+        expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+        expect(updateStub.firstCall.args[1].status).to.equal('rejected');
+
+        await new Promise((resolve) => setImmediate(resolve));
+
+        expect(errorStub.calledOnce).to.equal(true);
+        expect(errorStub.firstCall.args[1]).to.equal('bus down');
+    });
 });
