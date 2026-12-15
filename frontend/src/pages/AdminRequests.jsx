@@ -16,6 +16,7 @@ const AdminRequests = () => {
     const [decidingId, setDecidingId] = useState(null);
     const [errorMessage, setErrorMessage] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
+    const [reasons, setReasons] = useState({});
 
     useEffect(() => {
         const fetchRequests = async () => {
@@ -41,7 +42,9 @@ const AdminRequests = () => {
         try {
             await axiosInstance.patch(
                 `/api/organiser-requests/${request._id}`,
-                { decision },
+                decision === 'rejected'
+                    ? { decision, decisionReason: reasons[request._id] || '' }
+                    : { decision },
                 { headers: { Authorization: `Bearer ${user.token}` } },
             );
             setRequests(requests.filter((r) => r._id !== request._id));
@@ -94,6 +97,20 @@ const AdminRequests = () => {
                         </p>
                     </div>
                     <p className="mt-2">{request.reason}</p>
+                    <textarea
+                        value={reasons[request._id] || ''}
+                        onChange={(e) =>
+                            setReasons({
+                                ...reasons,
+                                [request._id]: e.target.value,
+                            })
+                        }
+                        maxLength={255}
+                        placeholder="Reason for rejecting (optional)"
+                        disabled={decidingId === request._id}
+                        rows={2}
+                        className="w-full mt-2 p-2 border rounded"
+                    ></textarea>
                     <div className="flex justify-end mt-2">
                         <button
                             onClick={() => handleDecision(request, 'rejected')}
