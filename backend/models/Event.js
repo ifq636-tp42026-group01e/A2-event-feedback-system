@@ -24,12 +24,46 @@ const eventSchema = new mongoose.Schema({
         ref: 'User',
         required: true,
     },
+    tags: {
+        type: [String],
+        default: [],
+    },   
+    recurrence: {
+        enabled: {type: Boolean, default: false},
+        frequency: {type: String,  
+            enum: ['none','daily', 'weekly', 'monthly', 'yearly'],
+            default: 'none'
+        },
+    interval: {
+        type: Number,
+        default: 1,
+    },
+    endDate: {
+        type: Date,
+        default: null,
+    },
+},
+// array of dates that have been cancelled for recurring events
+cancelledDates: {
+    type: [String],
+    default: [],
+},
+sessionOverrides: {
+    type: [
+        {
+            occurrenceDate: { type: String, required: true },
+            title: { type: String, trim: true },
+            description: { type: String, trim: true },
+            location: { type: String, trim: true },
+        },
+    ],
+    default: [],
+    },
 });
-
 eventSchema.virtual('closesAt').get(function () {
     return new Date(
         this.endDate.getTime() + FEEDBACK_WINDOW_HOURS * 60 * 60 * 1000,
-    );
+    )
 });
 
 eventSchema.methods.isFeedbackOpen = function () {
