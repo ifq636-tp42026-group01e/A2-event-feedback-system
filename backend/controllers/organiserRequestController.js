@@ -203,7 +203,6 @@ const decideOrganiserRequest = async (req, res) => {
             }
         }
 
-        // could add an optional notification to the user here
         publishRequestDecided(request);
         res.json(request);
     } catch (error) {
