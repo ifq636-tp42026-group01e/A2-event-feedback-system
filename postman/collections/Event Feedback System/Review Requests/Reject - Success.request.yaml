@@ -5,8 +5,9 @@ body:
     type: json
     content: |-
         {
-            "decision": "rejected"
-        }
+            "decision": "rejected",
+            "decisionReason": " Not enough detail"
+        }            
 auth:
     type: bearer
     credentials:
@@ -16,5 +17,6 @@ scripts:
       code: |-
           pm.test('AC3 - status is 200', () => pm.response.to.have.status(200));
           pm.test('AC3 - request is rejected', () => pm.expect(pm.response.json().status).to.equal('rejected'));
+          pm.test('FR-N6 AC3 - reason is saved, trimmed', () => pm.expect(pm.response.json().decisionReason).to.equal('Not enough detail'));
       language: text/javascript
 order: 8000

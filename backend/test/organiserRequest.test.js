@@ -10,6 +10,8 @@ const {
     getOrganiserRequests,
     decideOrganiserRequest,
 } = require('../controllers/organiserRequestController');
+const EventBus = require('../events/EventBus');
+const EVENT_NAMES = require('../events/eventNames');
 
 const makeRes = () => ({
     status: sinon.stub().returnsThis(),
@@ -317,5 +319,295 @@ describe('DecideOrganiserRequest Function Test', () => {
 
         expect(revertStub.firstCall.args[1].status).to.equal('pending');
         expect(res.status.calledWith(500)).to.be.true;
+    });
+
+    it('should save a reason, trimmed when request is rejected (FR-N6 AC3)', async () => {
+        const updated = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'rejected',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'rejected');
+        req.body.decisionReason = ' Not enough detail ';
+        await decideOrganiserRequest(req, res);
+
+        expect(res.json.calledWith(updated)).to.be.true;
+        expect(updateStub.firstCall.args[1].status).to.equal('rejected');
+        expect(updateStub.firstCall.args[1].decisionReason).to.equal(
+            'Not enough detail',
+        );
+        expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+    });
+
+    it('should ignore the reason when the request is approved (FR-N6 AC3)', async () => {
+        const updated = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'approved',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+        const userStub = sinon.stub(User, 'findByIdAndUpdate').resolves({});
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'approved');
+        req.body.decisionReason = 'Welcome aboard';
+        await decideOrganiserRequest(req, res);
+
+        expect(res.json.calledWith(updated)).to.be.true;
+        expect(userStub.calledOnce).to.equal(true);
+        expect(updateStub.firstCall.args[1].status).to.equal('approved');
+        expect(updateStub.firstCall.args[1].decisionReason).to.be.undefined;
+        expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+    });
+
+    it('should return 400 if the reason is over 255 characters (FR-N6 AC3)', async () => {
+        const updateStub = sinon.stub(OrganiserRequest, 'findOneAndUpdate');
+
+        const userStub = sinon.stub(User, 'findByIdAndUpdate').resolves({});
+
+        const req = makeDecideReq('admin', 'rejected');
+        const res = makeRes();
+        req.body.decisionReason = 'a'.repeat(256);
+        await decideOrganiserRequest(req, res);
+
+        expect(updateStub.called).to.equal(false);
+        expect(userStub.calledOnce).to.equal(false);
+        expect(res.status.calledWith(400)).to.equal(true);
+        expect(res.json.firstCall.args[0].errors.decisionReason).to.equal(
+            'Must be 255 characters or less',
+        );
+    });
+
+    it('should ignore a reason that is not a string (FR-N6 AC3)', async () => {
+        const updated = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'rejected',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'rejected');
+        req.body.decisionReason = { $ne: '' };
+        await decideOrganiserRequest(req, res);
+
+        expect(res.json.calledWith(updated)).to.be.true;
+        expect(updateStub.firstCall.args[1].status).to.equal('rejected');
+        expect(updateStub.firstCall.args[1]).to.not.have.property(
+            'decisionReason',
+        );
+        expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+    });
+
+    it('publishes organiser.request.decided without a reason when approved (FR-N6 AC1)', async () => {
+        const updated = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'approved',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+
+        const userStub = sinon.stub(User, 'findByIdAndUpdate').resolves({});
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'approved');
+        req.body.decisionReason = 'Welcome aboard';
+
+        const publishStub = sinon
+            .stub(EventBus.getInstance(), 'publish')
+            .resolves();
+
+        await decideOrganiserRequest(req, res);
+
+        expect(userStub.calledOnce).to.equal(true);
+        expect(publishStub.calledOnce).to.equal(true);
+        expect(
+            publishStub.calledOnceWith(EVENT_NAMES.ORGANISER_REQUEST_DECIDED),
+        ).to.equal(true);
+        expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+        expect(updateStub.firstCall.args[1].status).to.equal('approved');
+
+        expect(res.json.calledWith(updated)).to.equal(true);
+        expect(publishStub.firstCall.args[1]).to.deep.equal({
+            requestId: updated._id.toString(),
+            recipientId: updated.user.toString(),
+            decision: 'approved',
+            decisionReason: undefined,
+        });
+    });
+
+    it('reject request for organiser with a reason (FR-N6 AC2, AC3)', async () => {
+        const updated = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'rejected',
+            decisionReason: 'Not enough detail',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+
+        const userStub = sinon.stub(User, 'findByIdAndUpdate').resolves({});
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'rejected');
+        req.body.decisionReason = 'Not enough detail';
+
+        const publishStub = sinon
+            .stub(EventBus.getInstance(), 'publish')
+            .resolves();
+
+        await decideOrganiserRequest(req, res);
+
+        expect(userStub.called).to.equal(false);
+        expect(publishStub.calledOnce).to.equal(true);
+        expect(
+            publishStub.calledOnceWith(EVENT_NAMES.ORGANISER_REQUEST_DECIDED),
+        ).to.equal(true);
+        expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+        expect(updateStub.firstCall.args[1].status).to.equal('rejected');
+
+        expect(res.json.calledWith(updated)).to.equal(true);
+        expect(publishStub.firstCall.args[1]).to.deep.equal({
+            requestId: updated._id.toString(),
+            recipientId: updated.user.toString(),
+            decision: 'rejected',
+            decisionReason: 'Not enough detail',
+        });
+        expect(updateStub.firstCall.args[1].decisionReason).to.equal(
+            'Not enough detail',
+        );
+    });
+
+    it('should return 409, and does not publish or change the role when the request was already decided', async () => {
+        const existing = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'approved',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(null);
+
+        const findStub = sinon
+            .stub(OrganiserRequest, 'findById')
+            .resolves(existing);
+
+        const userStub = sinon.stub(User, 'findByIdAndUpdate');
+        const publishStub = sinon.stub(EventBus.getInstance(), 'publish');
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'rejected');
+        req.body.decisionReason = 'Not enough detail';
+
+        await decideOrganiserRequest(req, res);
+
+        expect(res.status.calledWith(409)).to.be.true;
+        expect(res.json.firstCall.args[0].message).to.equal(
+            'This request has already been approved',
+        );
+        expect(updateStub.firstCall.args[0].status).to.equal('pending');
+        expect(findStub.calledOnceWith(req.params.id)).to.equal(true);
+        expect(publishStub.called).to.equal(false);
+        expect(userStub.called).to.equal(false);
+    });
+
+    it('rolls back to pending, responds 500 with error and does not publish when the role update fails (FR-N6)', async () => {
+        const updated = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'approved',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+
+        const publishStub = sinon
+            .stub(EventBus.getInstance(), 'publish')
+            .resolves();
+
+        const userStub = sinon
+            .stub(User, 'findByIdAndUpdate')
+            .rejects(new Error('db down'));
+
+        const revertStub = sinon
+            .stub(OrganiserRequest, 'findByIdAndUpdate')
+            .resolves(updated);
+
+        const res = makeRes();
+
+        await decideOrganiserRequest(makeDecideReq('admin', 'approved'), res);
+
+        expect(publishStub.called).to.equal(false);
+        expect(updateStub.firstCall.args[0].status).to.equal('pending');
+        expect(updateStub.firstCall.args[1].status).to.equal('approved');
+        expect(revertStub.firstCall.args[1].status).to.equal('pending');
+        expect(revertStub.firstCall.args[1].$unset).to.have.all.keys(
+            'decidedBy',
+            'decidedAt',
+        );
+        expect(res.json.firstCall.args[0].message).to.equal('db down');
+        expect(revertStub.calledOnce).to.equal(true);
+        expect(userStub.calledOnce).to.equal(true);
+        expect(res.status.calledWith(500)).to.be.true;
+    });
+
+    it('still responds with the decided request and logs when publish rejects (FR-N6, NFR-N1)', async () => {
+        const updated = {
+            _id: new mongoose.Types.ObjectId(),
+            user: new mongoose.Types.ObjectId(),
+            status: 'rejected',
+            decisionReason: 'Not enough detail',
+        };
+
+        const updateStub = sinon
+            .stub(OrganiserRequest, 'findOneAndUpdate')
+            .resolves(updated);
+
+        const userStub = sinon.stub(User, 'findByIdAndUpdate').resolves({});
+
+        const errorStub = sinon.stub(console, 'error');
+
+        const res = makeRes();
+        const req = makeDecideReq('admin', 'rejected');
+        req.body.decisionReason = 'Not enough detail';
+
+        const publishStub = sinon
+            .stub(EventBus.getInstance(), 'publish')
+            .rejects(new Error('bus down'));
+
+        await decideOrganiserRequest(req, res);
+
+        expect(userStub.called).to.equal(false);
+        expect(publishStub.calledOnce).to.equal(true);
+        expect(res.json.calledWith(updated)).to.equal(true);
+        expect(
+            publishStub.calledOnceWith(EVENT_NAMES.ORGANISER_REQUEST_DECIDED),
+        ).to.equal(true);
+        expect(updateStub.firstCall.args[0]._id).to.equal(req.params.id);
+        expect(updateStub.firstCall.args[1].status).to.equal('rejected');
+
+        await new Promise((resolve) => setImmediate(resolve));
+
+        expect(errorStub.calledOnce).to.equal(true);
+        expect(errorStub.firstCall.args[1]).to.equal('bus down');
     });
 });

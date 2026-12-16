@@ -1,0 +1,19 @@
+$kind: http-request
+url: '{{baseUrl}}/api/notifications'
+method: GET
+auth: 
+    type: bearer
+    credentials:
+        token: '{{attendee_token}}'
+
+scripts:
+    - type: afterResponse
+      code: |-
+          const notifications = pm.response.json()
+          const newest = notifications[0];
+
+          pm.test('status is 200', () => pm.response.to.have.status(200));
+          pm.test('FR-N6 AC2 - newest notification is the decision', () => pm.expect(newest.type).to.equal('organiser.request.decided'));
+          pm.test('FR-N6 AC3 - user sees the reason', () => pm.expect(newest.message).to.equal('Your organiser request was rejected. Reason: Not enough detail'));
+      language: text/javascript
+order: 8200

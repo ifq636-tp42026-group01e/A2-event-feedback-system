@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const OrganiserRequest = require('../models/OrganiserRequest');
+const EventBus = require('../events/EventBus');
 const User = require('../models/User');
+const EVENT_NAMES = require('../events/eventNames');
 const MAX_REASON_LENGTH = 255;
 
 const createOrganiserRequest = async (req, res) => {
@@ -101,6 +103,26 @@ const getOrganiserRequests = async (req, res) => {
     }
 };
 
+const publishRequestDecided = (request) => {
+    try {
+        EventBus.getInstance()
+            .publish(EVENT_NAMES.ORGANISER_REQUEST_DECIDED, {
+                requestId: request._id.toString(),
+                recipientId: request.user.toString(),
+                decision: request.status,
+                decisionReason: request.decisionReason,
+            })
+            .catch((error) => {
+                console.error('[EventBus] publish failed:', error.message);
+            });
+    } catch (error) {
+        console.error(
+            '[EventBus] Error publishing request decided',
+            error.message,
+        );
+    }
+};
+
 const DECISIONS = ['approved', 'rejected'];
 // approve or reject a pending request
 // approving also changes the user's role to organiser
@@ -116,6 +138,21 @@ const decideOrganiserRequest = async (req, res) => {
     }
 
     const { decision } = req.body;
+
+    const decisionReason =
+        typeof req.body.decisionReason === 'string'
+            ? req.body.decisionReason.trim()
+            : '';
+
+    if (decisionReason.length > MAX_REASON_LENGTH) {
+        return res.status(400).json({
+            message: 'Validation fail',
+            errors: {
+                decisionReason: `Must be ${MAX_REASON_LENGTH} characters or less`,
+            },
+        });
+    }
+
     if (typeof decision !== 'string' || !DECISIONS.includes(decision)) {
         return res.status(400).json({
             message: 'Validation fail',
@@ -124,14 +161,19 @@ const decideOrganiserRequest = async (req, res) => {
     }
 
     try {
+        const organiserUpdate = {
+            status: decision,
+            decidedBy: req.user._id,
+            decidedAt: new Date(),
+        };
+
+        if (decision === 'rejected' && decisionReason !== '') {
+            organiserUpdate.decisionReason = decisionReason;
+        }
         // only matches if it's still pending, so the check and the update happen in one step
         const request = await OrganiserRequest.findOneAndUpdate(
             { _id: req.params.id, status: 'pending' },
-            {
-                status: decision,
-                decidedBy: req.user._id,
-                decidedAt: new Date(),
-            },
+            organiserUpdate,
             { new: true },
         );
 
@@ -161,8 +203,7 @@ const decideOrganiserRequest = async (req, res) => {
             }
         }
 
-        // could add an optional notification to the user here
-
+        publishRequestDecided(request);
         res.json(request);
     } catch (error) {
         res.status(500).json({ message: error.message });
