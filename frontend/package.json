@@ -1,6 +1,7 @@
 {
   "name": "event-feedback-system-frontend",
-  "version": "0.1.0",
+  "version": "2.0.0",
+  "description": "Frontend for Event Feedback System",
   "private": true,
   "proxy": "http://localhost:5001",
   "dependencies": {
@@ -14,7 +15,6 @@
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
-    "test": "react-scripts test",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {
