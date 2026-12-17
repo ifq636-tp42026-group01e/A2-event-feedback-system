@@ -32,9 +32,16 @@ describe('SubmitFeedback Function Test', () => {
     });
 
     it('should create feedback and return 201', async () => {
-        sinon.stub(Event, 'findById').resolves({ isFeedbackOpen: () => true });
+        sinon.stub(Event, 'findById').resolves({
+            _id: new mongoose.Types.ObjectId(),
+            title: 'Test Event',
+            organiser: new mongoose.Types.ObjectId(),
+            isFeedbackOpen: () => true,
+        });
         sinon.stub(Feedback, 'findOne').resolves(null);
-        const createStub = sinon.stub(Feedback, 'create').resolves({});
+        const createStub = sinon
+            .stub(Feedback, 'create')
+            .resolves({ _id: new mongoose.Types.ObjectId(), anonymous: false });
         const res = makeRes();
 
         await submitFeedback(req, res);
