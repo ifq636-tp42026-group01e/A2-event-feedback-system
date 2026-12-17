@@ -253,6 +253,7 @@ describe('DecideOrganiserRequest Function Test', () => {
 
     it('should reject a pending request and leave the user as an attendee', async () => {
         const updated = {
+            _id: new mongoose.Types.ObjectId(),
             user: new mongoose.Types.ObjectId(),
             status: 'rejected',
         };

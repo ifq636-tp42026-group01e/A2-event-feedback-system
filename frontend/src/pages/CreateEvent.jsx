@@ -57,29 +57,34 @@ const CreateEvent = () => {
 
         const payload = formData.recurrence.enabled
             ? {
-                enabled: true,
-                frequency: formData.recurrence.frequency,
-                interval: Math.max(1, Number(formData.recurrence.interval) || 1),
-                endDate: formData.recurrence.endDate
-                    ? new Date(formData.recurrence.endDate).toISOString()
-                    : null,
-            }
-            : { enabled: false,
-                frequency: 'none',
-                interval: 1,
-                endDate: null,
-             };
-        
+                  enabled: true,
+                  frequency: formData.recurrence.frequency,
+                  interval: Math.max(
+                      1,
+                      Number(formData.recurrence.interval) || 1,
+                  ),
+                  endDate: formData.recurrence.endDate
+                      ? new Date(formData.recurrence.endDate).toISOString()
+                      : null,
+              }
+            : { enabled: false, frequency: 'none', interval: 1, endDate: null };
+
         const normalisedTags = Array.isArray(formData.tags)
-             ? [...new Set(formData.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))]
-                : 
-            [   ...new Set(
-                String(formData.tags || '')
-                    .split(',')
-                    .map((t) => t.trim().toLowerCase())
-                    .filter(Boolean),
-                ),
-            ];
+            ? [
+                  ...new Set(
+                      formData.tags
+                          .map((t) => String(t).trim().toLowerCase())
+                          .filter(Boolean),
+                  ),
+              ]
+            : [
+                  ...new Set(
+                      String(formData.tags || '')
+                          .split(',')
+                          .map((t) => t.trim().toLowerCase())
+                          .filter(Boolean),
+                  ),
+              ];
 
         try {
             await axiosInstance.post(
@@ -150,7 +155,9 @@ const CreateEvent = () => {
                 </div>
 
                 <div className="mb-4">
-                    <label className="block text-sm mb-1">Tags (comma separated)</label>
+                    <label className="block text-sm mb-1">
+                        Tags (comma separated)
+                    </label>
                     <input
                         type="text"
                         value={formData.tags}
@@ -215,16 +222,18 @@ const CreateEvent = () => {
                                     recurrence: {
                                         ...formData.recurrence,
                                         enabled: e.target.checked,
-                                    }
+                                    },
                                 })
                             }
                         />
-                        Repeat event 
+                        Repeat event
                     </label>
                     {formData.recurrence.enabled && (
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 border rounded bg-gray-50">
                             <div>
-                                <label className="block text-sm mb-1">Frequency</label>
+                                <label className="block text-sm mb-1">
+                                    Frequency
+                                </label>
                                 <select
                                     value={formData.recurrence.frequency}
                                     onChange={(e) =>
@@ -233,7 +242,7 @@ const CreateEvent = () => {
                                             recurrence: {
                                                 ...formData.recurrence,
                                                 frequency: e.target.value,
-                                            }
+                                            },
                                         })
                                     }
                                     className="w-full p-2 border rounded"
@@ -246,7 +255,9 @@ const CreateEvent = () => {
                             </div>
 
                             <div>
-                                <label className="block text-sm mb-1">Repeat Every</label>
+                                <label className="block text-sm mb-1">
+                                    Repeat Every
+                                </label>
                                 <input
                                     type="number"
                                     min="1"
@@ -256,7 +267,9 @@ const CreateEvent = () => {
                                             ...formData,
                                             recurrence: {
                                                 ...formData.recurrence,
-                                                interval: Number(e.target.value),
+                                                interval: Number(
+                                                    e.target.value,
+                                                ),
                                             },
                                         })
                                     }
@@ -264,7 +277,9 @@ const CreateEvent = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm mb-1">Repeat Until</label>
+                                <label className="block text-sm mb-1">
+                                    Repeat Until
+                                </label>
                                 <input
                                     type="date"
                                     value={formData.recurrence.endDate}

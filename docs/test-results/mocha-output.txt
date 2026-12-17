@@ -1,0 +1,154 @@
+  LoginUser Function Test
+    ✔ should return 400 and not query when email is an object
+    ✔ should return 400 and not query when password is an object
+    ✔ should return 401 for an unknown email
+
+  RegisterUser Function Test
+    ✔ should return 400 and not query when email is an object
+    ✔ should return 400 for an email over 254 characters
+    ✔ should run the query for a normal register
+
+  Protect Middleware Test
+    ✔ should send only one 401 for an empty Bearer token
+    ✔ should return 401 for an invalid token
+    ✔ should call next and set roleUser for a valid token
+    ✔ should return 403 for a user with an unknown role
+
+  Database Connection Test
+    ✔ should keep the server running and retry when the first connect fails
+    ✔ should exit when retry is off (seed and drop scripts)
+
+  Event isFeedbackOpen() Function Test
+    ✔ is closed before the event starts
+    ✔ is open from the event start
+    ✔ is still open just before end + 240h
+    ✔ is closed at exactly end + 240h even if status is open
+    ✔ is closed for draft and closed events inside the window
+
+  EventBus (Singleton + Observer)
+    ✔ rejects values that are not Subscriber instance
+    ✔ getInstance() always returns the same instance
+    ✔ calls update() on a subscriber with the published payload
+    ✔ throws when constructed directly
+    ✔ notifies every subscriber of the same event
+    ✔ a failing subscriber will not stop publishing to other subscribers
+    ✔ publish event with no subscribers, resolves without errors
+    ✔ does not notify subscribers of a different event
+
+  EventOpenedSubscriber
+    update()
+      ✔ sends one FEEDBACK_OPENED notification to each attendee (FR-N1 AC2)
+      ✔ sends nothing when no attendees - edge case (FR-N1 AC5)
+      ✔ still sends to other attendees when one send fails (NFR-N1)
+
+  updateEventStatus()
+    ✔ publishes event.opened with the event id and title when the draft is opened (FR-N1 AC1)
+    ✔ does not publish when an open event is closed (FR-N1 AC4)
+    ✔ does not save or publish when a draft is closed (400, FR-N1 AC3)
+    ✔ does not save or publish when a draft that hasn't started is opened (400, FR-N1 AC3)
+    ✔ still returns the opened event (200) and logs when publish rejects (NFR-N1)
+
+  SubmitFeedback Function Test
+    ✔ should create feedback and return 201
+    ✔ should return 400 if rating and expectations are missing
+    ✔ should return 403 if the event is closed
+    ✔ should return 409 if the attendee already left feedback
+
+  UpdateFeedback and DeleteFeedback Function Test
+    ✔ should update feedback for the owner
+    ✔ should return 403 when updating someone else's feedback
+    ✔ should return 403 when updating after feedback has closed
+    ✔ should delete feedback for the owner
+    ✔ should return 403 when deleting someone else's feedback
+    ✔ should return 403 when deleting after feedback has closed
+    ✔ should return 404 when deleting feedback that does not exist
+
+  submitFeedback()
+    ✔ publishes a feedback submitted event with the correct payload (FR-N2, NFR-N4)
+    ✔ still returns 201, with the feedback when publish rejects (NFR-N1)
+    ✔ still returns 201, with the feedback when publish throws an error (NFR-N1)
+
+  Health Check Function Test
+    ✔ should return 200 when the database is connected
+    ✔ should return 503 when the database is disconnected
+
+  notificationController (FR-N4, IFQ636A2-3)
+    markAsRead()
+      ✔ returns a 404 for an invalid id without querying the database
+      ✔ returns a 404 for a valid notification id not found in DB
+      ✔ returns a 403, for another user's notification and does not save it
+      ✔ marks users own unread notification as read and saves it
+      ✔ returns 200 for already read notification without saving it
+      ✔ returns 500 when database fails
+    getMyNotifications()
+      ✔ returns user notifications, newest first
+      ✔ returns 500 when database fails
+    getUnreadCount()
+      ✔ returns unread notifications for the user
+      ✔ returns 500 when database fails
+
+  CreateOrganiserRequest Function Test
+    ✔ should create a pending request and return 201
+    ✔ should return 409 if a request is already pending
+    ✔ should return 409 if the unique index catches a double submit
+    ✔ should return 400 if the reason is empty
+    ✔ should return 400 if the reason is over 255 characters
+    ✔ should accept a reason of exactly 255 characters
+    ✔ should return 400 if the reason is not a string
+    ✔ should return 403 for organisers and admins
+
+  GetMyOrganiserRequest Function Test
+    ✔ should return the latest request
+    ✔ should return null if the user has never asked
+
+  GetOrganiserRequests Function Test
+    ✔ should return pending requests oldest first with name and email
+    ✔ should return 403 for attendees and organisers
+
+  DecideOrganiserRequest Function Test
+    ✔ should approve a pending request and make the user an organiser
+    ✔ should reject a pending request and leave the user as an attendee
+    ✔ should return 409 if the request was already decided
+    ✔ should return 400 for a decision that is not approved or rejected
+    ✔ should return 403 for attendees and organisers
+    ✔ should put the request back to pending if the role update fails
+    ✔ should save a reason, trimmed when request is rejected (FR-N6 AC3)
+    ✔ should ignore the reason when the request is approved (FR-N6 AC3)
+    ✔ should return 400 if the reason is over 255 characters (FR-N6 AC3)
+    ✔ should ignore a reason that is not a string (FR-N6 AC3)
+    ✔ publishes organiser.request.decided without a reason when approved (FR-N6 AC1)
+    ✔ reject request for organiser with a reason (FR-N6 AC2, AC3)
+    ✔ should return 409, and does not publish or change the role when the request was already decided
+    ✔ rolls back to pending, responds 500 with error and does not publish when the role update fails (FR-N6)
+    ✔ still responds with the decided request and logs when publish rejects (FR-N6, NFR-N1)
+
+  OrganiserRequestDecideNotification Class Test (FR-N6)
+    ✔ sends to the user who made the request and has the request decided type
+    ✔ tells the user they were approved (FR-N6 AC1)
+    ✔ tells the user they were rejected (FR-N6 AC2)
+    ✔ includes the reason when rejected with one (FR-N6 AC3)
+
+  OrganiserRequestDecisionSubscriber  Class Test (FR-N6)
+    ✔ sends to the user who made the request and has the request decided type
+
+  CreateRoleUser Factory Test
+    ✔ should return an Attendee for the attendee role
+    ✔ should return an Organiser for the organiser role
+    ✔ should return an Admin for the admin role
+    ✔ should throw for an unknown role
+    ✔ should leave the password out of the auth response
+
+  Role Permissions Test
+    ✔ should let an organiser edit only their own events
+    ✔ should work when the event organiser is populated
+    ✔ should not let an attendee or admin edit events
+    ✔ should only let an admin review organiser requests
+    ✔ should only let an attendee request organiser access
+
+  Subscriber (abstract base class)
+    ✔ cannot be instantiated
+    ✔ throws if a subclass does not implement update()
+
+
+  103 passing (42ms)
+
