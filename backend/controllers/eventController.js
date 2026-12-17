@@ -6,7 +6,15 @@ const EVENT_NAMES = require('../events/eventNames');
 const EventFilter = require('../utils/EventFilter');
 
 const createEvent = async (req, res) => {
-    const { title, description, location, startDate, endDate, tags, recurrence } = req.body;
+    const {
+        title,
+        description,
+        location,
+        startDate,
+        endDate,
+        tags,
+        recurrence,
+    } = req.body;
 
     const errors = {};
 
@@ -32,7 +40,13 @@ const createEvent = async (req, res) => {
         return res.status(400).json({ message: 'Validation failed', errors });
     }
     const normalisedTags = Array.isArray(tags)
-        ? [...new Set(tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))]
+        ? [
+              ...new Set(
+                  tags
+                      .map((t) => String(t).trim().toLowerCase())
+                      .filter(Boolean),
+              ),
+          ]
         : [];
     const normalisedRecurrence = {
         enabled: Boolean(recurrence?.enabled),
@@ -83,7 +97,7 @@ const getMyEvents = async (req, res) => {
         }
         const filteredEvents = filter.apply();
         res.json(filteredEvents);
-        } catch (error) {
+    } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
@@ -97,20 +111,20 @@ const getOpenEvents = async (req, res) => {
         });
 
         // use the model method so the window rule is only written in one place
-        const openEvents= events.filter((event)=>event.isFeedbackOpen());
+        const openEvents = events.filter((event) => event.isFeedbackOpen());
         const filter = new EventFilter(openEvents);
-        if (req.query.tags){
+        if (req.query.tags) {
             String(req.query.tags)
-            .split(',')
-            .forEach((tag)=> filter.addTag(tag));
+                .split(',')
+                .forEach((tag) => filter.addTag(tag));
         }
         // run matches across all events keeping only events with active tags
         const filteredOpenEvents = filter.apply();
         res.json(filteredOpenEvents);
-        } catch (error) {
+    } catch (error) {
         res.status(500).json({ message: error.message });
-        }
-    };
+    }
+};
 
 // get single event for feedback form
 const getEventById = async (req, res) => {
@@ -263,14 +277,24 @@ const getEventResults = async (req, res) => {
 // update a single session or all upcoming sessions of a recurring event
 const updateRecurringSession = async (req, res) => {
     try {
-        const { action = 'edit', occurrenceDate, scope = 'single', updates = {} } = req.body;
+        const {
+            action = 'edit',
+            occurrenceDate,
+            scope = 'single',
+            updates = {},
+        } = req.body;
 
-        if (!['edit', 'cancel'].includes(action) || !['single', 'upcoming'].includes(scope)) {
+        if (
+            !['edit', 'cancel'].includes(action) ||
+            !['single', 'upcoming'].includes(scope)
+        ) {
             return res.status(400).json({ message: 'Invalid action or scope' });
         }
 
         if (!occurrenceDate) {
-            return res.status(400).json({ message: 'Occurrence date is required' });
+            return res
+                .status(400)
+                .json({ message: 'Occurrence date is required' });
         }
 
         const event = await Event.findById(req.params.id);
@@ -280,7 +304,9 @@ const updateRecurringSession = async (req, res) => {
 
         const userId = req.user._id || req.user.id;
         if (event.organiser.toString() !== userId.toString()) {
-            return res.status(403).json({ message: 'Not authorised to modify this event' });
+            return res
+                .status(403)
+                .json({ message: 'Not authorised to modify this event' });
         }
 
         const parsedDate = new Date(occurrenceDate);
@@ -289,8 +315,12 @@ const updateRecurringSession = async (req, res) => {
         }
 
         const targetDay = parsedDate.toISOString().slice(0, 10);
-        event.cancelledDates = Array.isArray(event.cancelledDates) ? event.cancelledDates : [];
-        event.sessionOverrides = Array.isArray(event.sessionOverrides) ? event.sessionOverrides : [];
+        event.cancelledDates = Array.isArray(event.cancelledDates)
+            ? event.cancelledDates
+            : [];
+        event.sessionOverrides = Array.isArray(event.sessionOverrides)
+            ? event.sessionOverrides
+            : [];
 
         if (action === 'cancel') {
             if (scope === 'single') {
@@ -308,18 +338,27 @@ const updateRecurringSession = async (req, res) => {
         } else if (action === 'edit') {
             if (scope === 'single') {
                 const idx = event.sessionOverrides.findIndex(
-                    (item) => String(item.occurrenceDate || item.date || '').slice(0, 10) === targetDay
+                    (item) =>
+                        String(item.occurrenceDate || item.date || '').slice(
+                            0,
+                            10,
+                        ) === targetDay,
                 );
                 const overrideDoc = { occurrenceDate: targetDay, ...updates };
                 if (idx !== -1) {
-                    event.sessionOverrides[idx] = { ...event.sessionOverrides[idx], ...overrideDoc };
+                    event.sessionOverrides[idx] = {
+                        ...event.sessionOverrides[idx],
+                        ...overrideDoc,
+                    };
                 } else {
                     event.sessionOverrides.push(overrideDoc);
                 }
             } else if (scope === 'upcoming') {
                 if (updates.title !== undefined) event.title = updates.title;
-                if (updates.description !== undefined) event.description = updates.description;
-                if (updates.location !== undefined) event.location = updates.location;
+                if (updates.description !== undefined)
+                    event.description = updates.description;
+                if (updates.location !== undefined)
+                    event.location = updates.location;
                 if (updates.tags !== undefined) event.tags = updates.tags;
                 if (updates.recurrence !== undefined) {
                     event.recurrence = {
@@ -344,6 +383,5 @@ module.exports = {
     getEventById,
     updateEventStatus,
     getEventResults,
-    updateRecurringSession
+    updateRecurringSession,
 };
-

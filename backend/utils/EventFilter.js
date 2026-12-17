@@ -1,5 +1,5 @@
 class EventFilter {
-    constructor(events=[], activeTags= []) {
+    constructor(events = [], activeTags = []) {
         this.events = events;
         this.activeTags = activeTags;
     }
@@ -13,7 +13,7 @@ class EventFilter {
         const normalised = tag.trim().toLowerCase();
         this.activeTags = this.activeTags.filter((t) => t !== normalised);
     }
-//No active tags, all events match. Otherwise, an event matches if it has all the active tags.
+    //No active tags, all events match. Otherwise, an event matches if it has all the active tags.
     matches(event) {
         if (this.activeTags.length === 0) return true;
         const eventTags = (event.tags || []).map((t) => t.toLowerCase());
@@ -22,7 +22,6 @@ class EventFilter {
     apply() {
         return this.events.filter((event) => this.matches(event));
     }
-}   
+}
 
 module.exports = EventFilter;
-

@@ -35,10 +35,19 @@ const MyEvents = () => {
     const [scope, setScope] = useState('single');
     const openSeriesModal = (event) => {
         setSeriesModalEvent(event);
-        const initialDate = (event.occurrenceDate || event.startDate || event.date || '').toString().slice(0, 10);
+        const initialDate = (
+            event.occurrenceDate ||
+            event.startDate ||
+            event.date ||
+            ''
+        )
+            .toString()
+            .slice(0, 10);
         setOccurrenceDate(initialDate);
         setNewStartDate(initialDate);
-        setNewEndDate((event.recurrence?.endDate|| '').toString().slice(0, 10));
+        setNewEndDate(
+            (event.recurrence?.endDate || '').toString().slice(0, 10),
+        );
         setScope('upcoming');
     };
 
@@ -47,13 +56,13 @@ const MyEvents = () => {
     const handleAddFilterTag = () => {
         const normalised = tagFilterInput.trim().toLowerCase();
         if (normalised && !activeTags.includes(normalised)) {
-        setActiveTags((prev) => [...prev, normalised]);
+            setActiveTags((prev) => [...prev, normalised]);
         }
         setTagFilterInput('');
     };
 
     const handleRemoveFilterTag = (tagToRemove) => {
-    setActiveTags((prev) => prev.filter((tag) => tag !== tagToRemove));
+        setActiveTags((prev) => prev.filter((tag) => tag !== tagToRemove));
     };
     // remove the message from history so it doesn't come back on refresh
     useEffect(() => {
@@ -115,269 +124,297 @@ const MyEvents = () => {
         normalisedActiveTags.length === 0
             ? events
             : events.filter((event) => {
-                    const eventTags = (event.tags || []).map((t) =>
-                        String(t).trim().toLowerCase(),
-                    );
-                    return normalisedActiveTags.every((tag) =>
-                        eventTags.includes(tag),
-                    );
-                });
-const getAuthToken = () => {
-    const directToken = localStorage.getItem('token');
-    if (directToken) return directToken;
+                  const eventTags = (event.tags || []).map((t) =>
+                      String(t).trim().toLowerCase(),
+                  );
+                  return normalisedActiveTags.every((tag) =>
+                      eventTags.includes(tag),
+                  );
+              });
+    const getAuthToken = () => {
+        const directToken = localStorage.getItem('token');
+        if (directToken) return directToken;
 
-    const rawUser = localStorage.getItem('user');
-    if (rawUser) {
-        try {
-            const parsedUser = JSON.parse(rawUser);
-            return parsedUser?.token || parsedUser?.accessToken || '';
-        } catch {
-            return '';
-        }
-    }
-    return '';
-};
-
-const handleSeriesAction = async (action) => {
-    setErrorMessage('');
-
-    if (!seriesModalEvent || !occurrenceDate) {
-        setErrorMessage('Missing event or target session date.');
-        return;
-    }
-
-    const token = getAuthToken();
-    if (!token) {
-        setErrorMessage('You are not logged in (no token found). Please log out and log back in.');
-        return;
-    }
-
-    const isSeriesScope = scope === 'upcoming' || scope === 'all';
-
-    const updates =
-        action === 'edit'
-            ? isSeriesScope
-                ? {
-                      recurrence: {
-                          ...(newStartDate ? { startDate: newStartDate } : {}),
-                          ...(newEndDate ? { endDate: newEndDate } : {}),
-                      },
-                  }
-                : { date: newStartDate }
-            : {};
-
-    try {
-        const res = await fetch(
-            `/api/events/${seriesModalEvent._id}/recurring-session`,
-            {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                    action,
-                    occurrenceDate,
-                    scope,
-                    updates,
-                }),
+        const rawUser = localStorage.getItem('user');
+        if (rawUser) {
+            try {
+                const parsedUser = JSON.parse(rawUser);
+                return parsedUser?.token || parsedUser?.accessToken || '';
+            } catch {
+                return '';
             }
-        );
+        }
+        return '';
+    };
 
-        const data = await res.json();
+    const handleSeriesAction = async (action) => {
+        setErrorMessage('');
 
-        if (!res.ok) {
-            throw new Error(data.message || 'Failed to update series');
+        if (!seriesModalEvent || !occurrenceDate) {
+            setErrorMessage('Missing event or target session date.');
+            return;
         }
 
-        const rawEvent = data.event || data;
-        if (action === 'cancel' && scope === 'upcoming') {
-            setEvents((prev) => prev.filter((ev) => ev._id !== rawEvent._id));
-            setSeriesModalEvent(null);
+        const token = getAuthToken();
+        if (!token) {
+            setErrorMessage(
+                'You are not logged in (no token found). Please log out and log back in.',
+            );
             return;
         }
 
         const isSeriesScope = scope === 'upcoming' || scope === 'all';
-        const updatedEvent = {
-            ...rawEvent,
-            ...(action === 'edit' && isSeriesScope && newStartDate
-                ? { startDate: rawEvent.recurrence?.startDate || newStartDate }
-                : {}),
-            ...(action === 'edit' && isSeriesScope && newEndDate
-                ? { endDate: rawEvent.recurrence?.endDate || newEndDate }
-                : {}),
-            ...(action === 'edit' && scope === 'single' && newStartDate
-                ? { startDate: rawEvent.date || rawEvent.startDate || newStartDate }
-                : {}),
-        };
 
-        setEvents((prev) =>
-            prev.map((ev) => (ev._id === updatedEvent._id ? updatedEvent : ev))
-        );
-        setSeriesModalEvent(null);
-    } catch (err) {
-        console.error(err.message);
-        setErrorMessage(err.message || 'Failed to update series');
-    }
-};
+        const updates =
+            action === 'edit'
+                ? isSeriesScope
+                    ? {
+                          recurrence: {
+                              ...(newStartDate
+                                  ? { startDate: newStartDate }
+                                  : {}),
+                              ...(newEndDate ? { endDate: newEndDate } : {}),
+                          },
+                      }
+                    : { date: newStartDate }
+                : {};
 
+        try {
+            const res = await fetch(
+                `/api/events/${seriesModalEvent._id}/recurring-session`,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({
+                        action,
+                        occurrenceDate,
+                        scope,
+                        updates,
+                    }),
+                },
+            );
 
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.message || 'Failed to update series');
+            }
+
+            const rawEvent = data.event || data;
+            if (action === 'cancel' && scope === 'upcoming') {
+                setEvents((prev) =>
+                    prev.filter((ev) => ev._id !== rawEvent._id),
+                );
+                setSeriesModalEvent(null);
+                return;
+            }
+
+            const isSeriesScope = scope === 'upcoming' || scope === 'all';
+            const updatedEvent = {
+                ...rawEvent,
+                ...(action === 'edit' && isSeriesScope && newStartDate
+                    ? {
+                          startDate:
+                              rawEvent.recurrence?.startDate || newStartDate,
+                      }
+                    : {}),
+                ...(action === 'edit' && isSeriesScope && newEndDate
+                    ? { endDate: rawEvent.recurrence?.endDate || newEndDate }
+                    : {}),
+                ...(action === 'edit' && scope === 'single' && newStartDate
+                    ? {
+                          startDate:
+                              rawEvent.date ||
+                              rawEvent.startDate ||
+                              newStartDate,
+                      }
+                    : {}),
+            };
+
+            setEvents((prev) =>
+                prev.map((ev) =>
+                    ev._id === updatedEvent._id ? updatedEvent : ev,
+                ),
+            );
+            setSeriesModalEvent(null);
+        } catch (err) {
+            console.error(err.message);
+            setErrorMessage(err.message || 'Failed to update series');
+        }
+    };
 
     return (
         <>
-        <div className="max-w-4xl mx-auto mt-10 px-4">
-            <div className="flex justify-between items-center mb-4">
-                <h1 className="text-2xl font-bold">My Events</h1>
-                {events.length > 0 && (
-                    <Link
-                        to="/events/new"
-                        className="bg-green-600 text-white px-4 py-2 rounded"
-                    >
-                        Create event
-                    </Link>
-                )}
-            </div>
-
-            <Alert type="success" message={successMessage} />
-            <Alert type="error" message={errorMessage} />
-
-            {loading && <p className="text-gray-600">Loading...</p>}
-
-            {!loading && !errorMessage && events.length === 0 && (
-                <div className="bg-white p-6 shadow-md rounded text-center">
-                    <p className="text-gray-600 mb-4">
-                        You haven't created any events yet.
-                    </p>
-                    <Link
-                        to="/events/new"
-                        className="bg-green-600 text-white px-4 py-2 rounded"
-                    >
-                        Create event
-                    </Link>
+            <div className="max-w-4xl mx-auto mt-10 px-4">
+                <div className="flex justify-between items-center mb-4">
+                    <h1 className="text-2xl font-bold">My Events</h1>
+                    {events.length > 0 && (
+                        <Link
+                            to="/events/new"
+                            className="bg-green-600 text-white px-4 py-2 rounded"
+                        >
+                            Create event
+                        </Link>
+                    )}
                 </div>
-            )}
-            <div className= "bg-white p-4 shadow-md rounded mb-4">
-                <div className="flex gap-2">
-                    <input
-                        type="text"
-                        placeholder="Filter by tag"
-                        value={tagFilterInput}
-                        onChange={(e) => setTagFilterInput(e.target.value)}
-                        className= "flex-1 p-2 border rounded"
-                    />
-                    <button
-                        type="button"
-                        onClick={handleAddFilterTag}
-                        className="bg-blue-600 text-white px-4 py-2 rounded"
-                    >
-                        Add tag
-                    </button>
-                    {activeTags.length > 0 && (
+
+                <Alert type="success" message={successMessage} />
+                <Alert type="error" message={errorMessage} />
+
+                {loading && <p className="text-gray-600">Loading...</p>}
+
+                {!loading && !errorMessage && events.length === 0 && (
+                    <div className="bg-white p-6 shadow-md rounded text-center">
+                        <p className="text-gray-600 mb-4">
+                            You haven't created any events yet.
+                        </p>
+                        <Link
+                            to="/events/new"
+                            className="bg-green-600 text-white px-4 py-2 rounded"
+                        >
+                            Create event
+                        </Link>
+                    </div>
+                )}
+                <div className="bg-white p-4 shadow-md rounded mb-4">
+                    <div className="flex gap-2">
+                        <input
+                            type="text"
+                            placeholder="Filter by tag"
+                            value={tagFilterInput}
+                            onChange={(e) => setTagFilterInput(e.target.value)}
+                            className="flex-1 p-2 border rounded"
+                        />
                         <button
                             type="button"
-                            onClick={() => setActiveTags([])}
-                            className= "bg-gray-200 px-3 py-2 rounded"
+                            onClick={handleAddFilterTag}
+                            className="bg-blue-600 text-white px-4 py-2 rounded"
                         >
-                            Clear
+                            Add tag
                         </button>
-                    )}
-                </div>
-                {activeTags.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                        {activeTags.map((tag) => (
+                        {activeTags.length > 0 && (
                             <button
-                                key={tag}
                                 type="button"
-                                onClick={() => handleRemoveFilterTag(tag)}
-                                className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded"
+                                onClick={() => setActiveTags([])}
+                                className="bg-gray-200 px-3 py-2 rounded"
                             >
-                                {tag} x
+                                Clear
                             </button>
-                        ))}
+                        )}
                     </div>
-                )}
-            </div>
-
-            {filteredEvents
-            .filter((ev)=>{
-                const seriesEnd=ev.recurrence?.endDate ? new Date(ev.recurrence.endDate) : null;
-                const seriesStart = ev.recurrence?.startDate || ev.startDate;
-                if (seriesEnd && seriesStart && seriesEnd < new Date(seriesStart)) {
-                    return false;
-            }
-            return true;
-        })
-            .map((event) => (
-                <div
-                    key={event._id}
-                    className="bg-white p-4 shadow-md rounded mb-3"
-                >
-                    <div className="flex justify-between items-center">
-                        <h2 className="text-lg font-semibold">{event.title}</h2>
-                        <span className="text-sm bg-gray-200 px-2 py-1 rounded capitalize">
-                            {displayStatus(event)}
-                        </span>
-                    </div>
-                    <p className="text-sm text-gray-600">
-                        {formatDate(event.startDate)} –{' '}
-                        {formatDate(event.endDate)}
-                    </p>
-                    {event.location && (
-                        <p className="text-sm text-gray-600">
-                            {event.location}
-                        </p>
-                    )}
-                    {displayStatus(event) === 'open' && (
-                        <p className="text-sm text-gray-600">
-                            Closes {formatDate(event.closesAt)}
-                        </p>
-                    )}
-                    {Array.isArray(event.tags) && event.tags.length > 0 &&(
-                        <div className='flex flex-wrap items-center gap-1.5 mt-2'>
-                            <span className='text-xs font-medium text-gray-500'>
-                                Tags:
-                            </span>
-                            {event.tags.map((tag)=>(
-                                <span
+                    {activeTags.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                            {activeTags.map((tag) => (
+                                <button
                                     key={tag}
-                                    className='text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded'>
-                                        {tag}
-                                    </span>
+                                    type="button"
+                                    onClick={() => handleRemoveFilterTag(tag)}
+                                    className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded"
+                                >
+                                    {tag} x
+                                </button>
                             ))}
                         </div>
                     )}
-                    <div className="mt-3 flex flex-wrap gap-2">
-                        {/* drafts can't have feedback, so no results link */}
-                        {event.status !== 'draft' && (
-                            <Link
-                                to={`/events/${event._id}/results`}
-                                className="inline-block bg-gray-700 text-white px-3 py-1 rounded mr-2"
-                            >
-                                View results
-                            </Link>
-                        )}
-                        {event.status === 'draft' &&
-                            new Date() < new Date(event.closesAt) && (
-                                <button
-                                    onClick={() =>
-                                        handleStatusChange(event, 'open')
-                                    }
-                                    className="bg-blue-600 text-white px-3 py-1 rounded"
-                                >
-                                    Open feedback
-                                </button>
+                </div>
+
+                {filteredEvents
+                    .filter((ev) => {
+                        const seriesEnd = ev.recurrence?.endDate
+                            ? new Date(ev.recurrence.endDate)
+                            : null;
+                        const seriesStart =
+                            ev.recurrence?.startDate || ev.startDate;
+                        if (
+                            seriesEnd &&
+                            seriesStart &&
+                            seriesEnd < new Date(seriesStart)
+                        ) {
+                            return false;
+                        }
+                        return true;
+                    })
+                    .map((event) => (
+                        <div
+                            key={event._id}
+                            className="bg-white p-4 shadow-md rounded mb-3"
+                        >
+                            <div className="flex justify-between items-center">
+                                <h2 className="text-lg font-semibold">
+                                    {event.title}
+                                </h2>
+                                <span className="text-sm bg-gray-200 px-2 py-1 rounded capitalize">
+                                    {displayStatus(event)}
+                                </span>
+                            </div>
+                            <p className="text-sm text-gray-600">
+                                {formatDate(event.startDate)} –{' '}
+                                {formatDate(event.endDate)}
+                            </p>
+                            {event.location && (
+                                <p className="text-sm text-gray-600">
+                                    {event.location}
+                                </p>
                             )}
-                        {displayStatus(event) === 'open' && (
-                            <button
-                                onClick={() =>
-                                    handleStatusChange(event, 'closed')
-                                }
-                                className="bg-red-600 text-white px-3 py-1 rounded"
-                            >
-                                Close feedback early
-                            </button>
-                        )}
-                        {/*{displayStatus(event)!=='open'&&(
+                            {displayStatus(event) === 'open' && (
+                                <p className="text-sm text-gray-600">
+                                    Closes {formatDate(event.closesAt)}
+                                </p>
+                            )}
+                            {Array.isArray(event.tags) &&
+                                event.tags.length > 0 && (
+                                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                                        <span className="text-xs font-medium text-gray-500">
+                                            Tags:
+                                        </span>
+                                        {event.tags.map((tag) => (
+                                            <span
+                                                key={tag}
+                                                className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded"
+                                            >
+                                                {tag}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                {/* drafts can't have feedback, so no results link */}
+                                {event.status !== 'draft' && (
+                                    <Link
+                                        to={`/events/${event._id}/results`}
+                                        className="inline-block bg-gray-700 text-white px-3 py-1 rounded mr-2"
+                                    >
+                                        View results
+                                    </Link>
+                                )}
+                                {event.status === 'draft' &&
+                                    new Date() < new Date(event.closesAt) && (
+                                        <button
+                                            onClick={() =>
+                                                handleStatusChange(
+                                                    event,
+                                                    'open',
+                                                )
+                                            }
+                                            className="bg-blue-600 text-white px-3 py-1 rounded"
+                                        >
+                                            Open feedback
+                                        </button>
+                                    )}
+                                {displayStatus(event) === 'open' && (
+                                    <button
+                                        onClick={() =>
+                                            handleStatusChange(event, 'closed')
+                                        }
+                                        className="bg-red-600 text-white px-3 py-1 rounded"
+                                    >
+                                        Close feedback early
+                                    </button>
+                                )}
+                                {/*{displayStatus(event)!=='open'&&(
                             <button
                                 type='button'
                                 onClick={()=>openSeriesModal(event)}
@@ -386,11 +423,11 @@ const handleSeriesAction = async (action) => {
                                 Edit/Cancel Series
                             </button>
                         )}*/}
-                    </div>
-                </div>
-            ))}
-        </div>
-    {/*{seriesModalEvent && (
+                            </div>
+                        </div>
+                    ))}
+            </div>
+            {/*{seriesModalEvent && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg space-y-4">
                 <h2 className="text-lg font-semibold">
@@ -465,7 +502,5 @@ const handleSeriesAction = async (action) => {
         </>
     );
 };
-
-
 
 export default MyEvents;
