@@ -8,22 +8,40 @@ The Event Feedback System is a MERN app where event organisers create events, an
 
 This application is forked from the unit's task manager starter project.
 
+### Roles
+
+- **Attendee**
+    - Default role for anyone who registers
+    - Leaves, edits and deletes their own feedback while an event is open
+    - Can request organiser access from 'My Account'
+- **Organiser**
+    - Creates events (with optional tags and a repeating schedule)
+    - Opens and closes them for feedback
+    - Views the results
+- **Admin**
+    - Approves or rejects organiser access requests, with an optional reason when rejecting
+
+All roles get in-app notifications (navbar bell + Notifications page), eg.
+
+- attendees when an event opens for feedback or their organiser request is decided
+- organisers when new feedback comes in
+- admins when a request is made for organiser access
+
 ## Live App
 
 ### Accessing The App
 
-The app runs on two EC2 instances behind an AWS Application Load Balancer (ALB).
+The app runs on two EC2 instances (`efs-a2-a`, `efs-a2-b`) behind an AWS Application Load Balancer (ALB).
 
-**ALB:** `http://<TODO-UPDATE-WITH-LINK-DURING-README-CHECK>`
+**ALB:** `http://01e-efs-a2-323799219.ap-southeast-2.elb.amazonaws.com`
 
 Port 80 is limited to authorised IPs (unit security rules), so the app isn't public.
 
 ### Known Deployment Limitation
 
-- The uni provided AWS EC2 instance doesn't allow use of an Elastic IP, so the public IP address changes whenever the instance is stopped and started.
-- Additionally the instances are set to stop automatically at midnight daily.
-- As such the IP address above is current as of 14-Nov-2026.
-- If the application does not load, the new IP address needs to be added to this doc, and whitelisted within the MongoDB Atlas.
+- The uni provided AWS EC2 instances don't allow use of an Elastic IP, so the public IPs change whenever an instance is stopped and started. The ALB DNS name doesn't change.
+- The instances are stopped when we aren't developing or testing, and are set to stop automatically at midnight daily. Merges to main while they're stopped wait in the queue and deploy once they're started again.
+- After a start, the new public IPs need to be whitelisted in MongoDB Atlas, otherwise the health check returns 503 and the ALB takes the instance out of rotation.
 
 ## Setup
 
@@ -33,29 +51,29 @@ Port 80 is limited to authorised IPs (unit security rules), so the app isn't pub
 
 Download, install and verify:
 
-1. Node.js >=20.0.0 - [install link](https://nodejs.org/en/download)
+1. Node.js 22 - [install link](https://nodejs.org/en/download)
 
-2. npm - [install link](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)
-    - Verify installs
+2. npm 12 - [install link](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)
+    - the lock files are made with npm 12, and npm 10's `npm ci` says the frontend lock is out of sync
 
-        ```bash
-        node -v
-        npm -v
-        ```
+3. Verify installs
 
-3. MongoDB
+    ```bash
+    node -v
+    npm -v
+    ```
+
+4. MongoDB
     - Either locally - [install link](https://www.mongodb.com/docs/manual/installation/) or,
     - Remotely via [Atlas](https://www.mongodb.com/products/platform/atlas-database)
 
 #### Steps
 
-<!-- NEED TO UPDATE THIS DURING README CHECK TOO -->
-
 1. Clone the repo, and install packages
 
     ```bash
-    git clone https://github.com/xdaybreakerx/IFQ636-A1.git
-    cd IFQ636-A1
+    git clone https://github.com/ifq636-tp42026-group01e/A2-event-feedback-system.git
+    cd A2-event-feedback-system
     npm run install-all
     ```
 
@@ -68,8 +86,7 @@ Download, install and verify:
         openssl rand -base64 32
         ```
 - `PORT` - default `5001` - the frontend proxies to this
-    - changeable for deployment - see below
-- `ORGANISER_EMAIL`, `ORGANISER_PASSWORD`, `ATTENDEE_EMAIL`, `ATTENDEE_PASSWORD` - logins for the seed data
+- `ORGANISER_*`, `ATTENDEE_*`, `ADMIN_*` - logins for the seed data (`*_NAME` is optional)
 
 3.  Seed the database
 
@@ -81,9 +98,11 @@ Download, install and verify:
     npm run reset --prefix backend
     ```
 
+    This seeds one organiser, one attendee and one admin, plus example events, feedback and organiser requests.
+
     **INFO**
 
-    New accounts made through the register page are attendees. The organiser accounts come via the seed data.
+    New accounts made through the register page are attendees. An attendee becomes an organiser by requesting access from My account, and an admin approving it on the Requests page. The admin account only comes via the seed data.
 
 4.  Run the app (backend and frontend)
 
@@ -98,107 +117,47 @@ Download, install and verify:
 
 ### Tests
 
-The API tests are provided via Postman through `postman/collections/`.
+The API tests are provided via Postman through `postman/collections/`. They need a freshly seeded database. The tests hit the rate limit, so once complete the backend needs to be restarted OR the rate limit timer (15 minutes) must expire.
 
-Backend unit tests with Mocha:
+Backend unit tests with Mocha (these uses Sinon, so no database is needed):
 
 ```bash
 npm test --prefix backend
 ```
 
-## Deployment
-
-Merges to `main` deploy automatically to both instances with GitHub Actions (`.github/workflows/cd.yml`). Pull requests run the backend tests and secret scan (`.github/workflows/ci.yml`), and `main` can't be merged into unless those pass.
-
-#### First setup
-
-1. Following the University guidelines - launch an Ubuntu EC2 instance in Sydney using the provided security groups, subnet, and the IFQ636-EC2-Role instance profile. Security group inbound rules: SSH (22) from my IP only, HTTP (80) from anywhere.
-2. Add the instance's public IP to MongoDB Atlas Network Access whitelist.
-3. SSH in and install required tools:
-
-    ```bash
-    sudo apt update && sudo apt upgrade
-    sudo apt install git nodejs npm nginx -y
-    sudo npm install -g pm2
-    ```
-
-4. Clone the repo, install packages, and create `backend/.env` on the server.
-
-    ```bash
-    cd ~
-    git clone https://github.com/xdaybreakerx/IFQ636-A1.git
-    cd ~/IFQ636-A1
-    npm run install-all
-    cd ~/IFQ636-A1/backend
-    touch .env
-    nano .env
-    ```
-
-5. Start the backend and build and serve the frontend.
-
-    ```bash
-    cd ~/IFQ636-A1/backend
-    pm2 start "npm run start" --name backend
-
-    cd ../frontend
-    npm run build
-    pm2 serve build/ 3000 --name frontend --spa
-    pm2 startup && pm2 save
-    ```
-
-6. Configure nginx to send `/api/` to port 5001 and `/` to port 3000
-
-    bash:
-
-    ```bash
-    # nginx config requires sudo as its owned by root
-    sudo nano /etc/nginx/sites-available/default
-    ```
-
-    configuration:
-
-    ```nginx
-    server {
-        listen 80;
-        server_name _;
-
-        location /api/ {
-            proxy_pass http://localhost:5001;
-        }
-
-        location / {
-            proxy_pass http://localhost:3000;
-        }
-    }
-    ```
-
-7. Reload nginx
-
-    ```bash
-    sudo nginx -t && sudo systemctl reload nginx
-    ```
-
-#### Updating
-
-Changes are made locally and merged into main on GitHub, never edited on the server.
-
-To update on the server:
+Formatting is checked with Prettier from the root:
 
 ```bash
-cd ~/IFQ636-A1
-git pull
-# OR
-# git fetch --tags && git checkout {version}
-cd backend && npm ci && pm2 restart backend
-cd ../frontend && npm ci && npm run build && pm2 restart frontend
-pm2 list
+npm run format:check
 ```
+
+Test results, and the notification performance write up are in `/docs/test-results`
+
+## CI/CD
+
+The main branch is protected, with PRs requiring approval and passing tests.
+
+Pull requests run the backend tests, an `npm audit` check and a secret scan (`.github/workflows/ci.yml`), and `main` can't be merged into unless those pass.
+
+Merges to `main` deploy automatically to both instances with GitHub Actions (`.github/workflows/cd.yml`).
+
+### How a deploy works
+
+The deploy job runs on a self-hosted GitHub runner on each instance, one instance at a time:
+
+1. Check out `main`, set up Node 22, npm 12 and pm2
+2. Write `backend/.env` from the `PROD_MONGO_URI` and `PROD_JWT_SECRET` repo secrets
+3. `npm ci` and start or restart the backend in pm2
+4. `npm ci`, build the frontend, copy the build to `~/efs-a2-frontend` and start or restart it in pm2
+5. Check `/api/health` through nginx, print `pm2 status`, then `pm2 save`
+
+The second instance only deploys after the first passes its health check, so the ALB always has a healthy instance. If the first fails, the second is cancelled and keeps running the previous version.
 
 ## Architecture
 
-The app keeps the starter project's MVC structure.
+The app keeps the starter project's MVC structure, with React and Tailwind on the frontend.
 
-SysML diagrams are exported from draw.io, with sources in `/docs/diagrams`
+![System Diagram](docs/diagrams/exports/system-design.drawio.png)
 
 ### Notifications
 
@@ -225,37 +184,27 @@ submitFeedback
     6. Add one row to `SUBSCRIPTIONS` in `backend/events/registerSubscribers.js`
     7. Publish the event from the controller, fire-and-forget (`.catch` plus `try/catch`), only after the action has fully succeeded
 
-#### Backend
+### Backend
 
 The backend is split into models, controllers, and routes.
 
-- **Models:** `User` (role is `admin`, `organiser` or `attendee`), `Event` (status `draft` / `open` / `closed`), `OrganiserRequest` (status `pending` / `approved` / `rejected`), `Feedback` (linked to an event and a user).
+- **Models:** `User` (role is `admin`, `organiser` or `attendee`), `Event` (status `draft` / `open` / `closed`, plus tags and an optional repeating schedule), `OrganiserRequest` (status `pending` / `approved` / `rejected`), `Feedback` (linked to an event and a user), `Notification` (linked to the user it's for).
 - **Routes:** `/api/auth`, `/api/events`, `/api/feedback`, `/api/health` (for ALB), `/api/notifications`, `/api/organiser-requests`
-- **Middleware:** `protect` checks the JWT, `requireRole` limits a route to organisers or attendees.
+- **Middleware:** `protect` checks the JWT, `requireRole` limits a route to one role, and rate limiters cap requests per IP (stricter on login/register).
 
-![BDD - domain diagram](docs/diagrams/exports/bdd-domain.drawio.png)
+### Frontend
 
-#### Frontend
+The React frontend stores the logged in user in Context and uses `ProtectedRoute` to stop users opening other roles pages. User tokens are stored in local storage. The unread notification count for the navbar bell is kept in its own `NotificationContext`.
 
-The React frontend stores the logged in user in Context and uses `ProtectedRoute` to stop users opening other roles pages. User tokens are stored in local storage.
+### Deployment
 
-#### Deployment
-
-On EC2 nginx serves on port 80. `/api` requests are sent to the Express backend on port 5001, everything else is sent to the React build on port 3000. Both run under pm2.
-
-![ibd diagram](docs/diagrams/exports/ibd.drawio.png)
-
-#### Tech Stack
-
-- Database: MongoDB Atlas
-- Backend: Node.js, Express, Mongoose, JWT auth
-- Frontend: React (Create React App), Tailwind, axios
-- Testing: Mocha + Chai (backend), Postman
-- Deployment: AWS EC2 (Ubuntu), pm2, nginx
+The ALB sends requests to whichever instance is passing its `/api/health` check. On each instance nginx serves on port 80. `/api` requests are sent to the Express backend on port 5001, everything else is sent to the React build on port 3000. Both run under pm2.
 
 ## Known Limitations
 
 - HTTP only, no HTTPS or domain name.
-- Organiser accounts can only be created through the seed script, not the register page.
-- Automated tests only cover the backend (some Mocha unit tests plus the Postman collection). There are no frontend tests.
-- No staging environment - merges to `main` go straight to the live instances.
+- The admin account can only be created through the seed script.
+- Editing or cancelling a single session of a repeating event is only in the API (`PATCH /api/events/:id/recurring-session`). 
+    - The UI for it was started but is commented out in `frontend/src/pages/MyEvents.jsx`, as it wasn't finished in time.
+- Automated tests only cover the backend (Mocha unit tests plus the Postman collection), and the Postman collection is run manually rather than in CI. There are no frontend tests.
+- The frontend still uses Create React App rather than Vite. The remaining `npm audit` alerts are in the build tooling only.
