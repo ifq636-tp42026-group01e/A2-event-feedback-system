@@ -28,29 +28,146 @@ const MyEvents = () => {
     const [successMessage, setSuccessMessage] = useState(
         location.state?.message || '',
     );
-    const [seriesModalEvent, setSeriesModalEvent] = useState(null);
-    const [occurrenceDate, setOccurrenceDate] = useState('');
-    const [newStartDate, setNewStartDate] = useState('');
-    const [newEndDate, setNewEndDate] = useState('');
-    const [scope, setScope] = useState('single');
-    const openSeriesModal = (event) => {
-        setSeriesModalEvent(event);
-        const initialDate = (
-            event.occurrenceDate ||
-            event.startDate ||
-            event.date ||
-            ''
-        )
-            .toString()
-            .slice(0, 10);
-        setOccurrenceDate(initialDate);
-        setNewStartDate(initialDate);
-        setNewEndDate(
-            (event.recurrence?.endDate || '').toString().slice(0, 10),
-        );
-        setScope('upcoming');
-    };
 
+    // commented out code from Janelles IFQ636A2-36 - FR- T5 Editing or Cancelling a Series
+    // const [seriesModalEvent, setSeriesModalEvent] = useState(null);
+    // const [occurrenceDate, setOccurrenceDate] = useState('');
+    // const [newStartDate, setNewStartDate] = useState('');
+    // const [newEndDate, setNewEndDate] = useState('');
+    // const [scope, setScope] = useState('single');
+
+    // const openSeriesModal = (event) => {
+    //     setSeriesModalEvent(event);
+    //     const initialDate = (
+    //         event.occurrenceDate ||
+    //         event.startDate ||
+    //         event.date ||
+    //         ''
+    //     )
+    //         .toString()
+    //         .slice(0, 10);
+    //     setOccurrenceDate(initialDate);
+    //     setNewStartDate(initialDate);
+    //     setNewEndDate(
+    //         (event.recurrence?.endDate || '').toString().slice(0, 10),
+    //     );
+    //     setScope('upcoming');
+    // };
+
+    // const getAuthToken = () => {
+    //     const directToken = localStorage.getItem('token');
+    //     if (directToken) return directToken;
+
+    //     const rawUser = localStorage.getItem('user');
+    //     if (rawUser) {
+    //         try {
+    //             const parsedUser = JSON.parse(rawUser);
+    //             return parsedUser?.token || parsedUser?.accessToken || '';
+    //         } catch {
+    //             return '';
+    //         }
+    //     }
+    //     return '';
+    // };
+
+    // const handleSeriesAction = async (action) => {
+    //     setErrorMessage('');
+
+    //     if (!seriesModalEvent || !occurrenceDate) {
+    //         setErrorMessage('Missing event or target session date.');
+    //         return;
+    //     }
+
+    //     const token = getAuthToken();
+    //     if (!token) {
+    //         setErrorMessage(
+    //             'You are not logged in (no token found). Please log out and log back in.',
+    //         );
+    //         return;
+    //     }
+
+    //     const isSeriesScope = scope === 'upcoming' || scope === 'all';
+
+    //     const updates =
+    //         action === 'edit'
+    //             ? isSeriesScope
+    //                 ? {
+    //                       recurrence: {
+    //                           ...(newStartDate
+    //                               ? { startDate: newStartDate }
+    //                               : {}),
+    //                           ...(newEndDate ? { endDate: newEndDate } : {}),
+    //                       },
+    //                   }
+    //                 : { date: newStartDate }
+    //             : {};
+
+    //     try {
+    //         const res = await fetch(
+    //             `/api/events/${seriesModalEvent._id}/recurring-session`,
+    //             {
+    //                 method: 'PATCH',
+    //                 headers: {
+    //                     'Content-Type': 'application/json',
+    //                     Authorization: `Bearer ${token}`,
+    //                 },
+    //                 body: JSON.stringify({
+    //                     action,
+    //                     occurrenceDate,
+    //                     scope,
+    //                     updates,
+    //                 }),
+    //             },
+    //         );
+
+    //         const data = await res.json();
+
+    //         if (!res.ok) {
+    //             throw new Error(data.message || 'Failed to update series');
+    //         }
+
+    //         const rawEvent = data.event || data;
+    //         if (action === 'cancel' && scope === 'upcoming') {
+    //             setEvents((prev) =>
+    //                 prev.filter((ev) => ev._id !== rawEvent._id),
+    //             );
+    //             setSeriesModalEvent(null);
+    //             return;
+    //         }
+
+    //         const isSeriesScope = scope === 'upcoming' || scope === 'all';
+    //         const updatedEvent = {
+    //             ...rawEvent,
+    //             ...(action === 'edit' && isSeriesScope && newStartDate
+    //                 ? {
+    //                       startDate:
+    //                           rawEvent.recurrence?.startDate || newStartDate,
+    //                   }
+    //                 : {}),
+    //             ...(action === 'edit' && isSeriesScope && newEndDate
+    //                 ? { endDate: rawEvent.recurrence?.endDate || newEndDate }
+    //                 : {}),
+    //             ...(action === 'edit' && scope === 'single' && newStartDate
+    //                 ? {
+    //                       startDate:
+    //                           rawEvent.date ||
+    //                           rawEvent.startDate ||
+    //                           newStartDate,
+    //                   }
+    //                 : {}),
+    //         };
+
+    //         setEvents((prev) =>
+    //             prev.map((ev) =>
+    //                 ev._id === updatedEvent._id ? updatedEvent : ev,
+    //             ),
+    //         );
+    //         setSeriesModalEvent(null);
+    //     } catch (err) {
+    //         console.error(err.message);
+    //         setErrorMessage(err.message || 'Failed to update series');
+    //     }
+    // };
     const [tagFilterInput, setTagFilterInput] = useState('');
     const [activeTags, setActiveTags] = useState([]);
     const handleAddFilterTag = () => {
@@ -131,120 +248,6 @@ const MyEvents = () => {
                       eventTags.includes(tag),
                   );
               });
-    const getAuthToken = () => {
-        const directToken = localStorage.getItem('token');
-        if (directToken) return directToken;
-
-        const rawUser = localStorage.getItem('user');
-        if (rawUser) {
-            try {
-                const parsedUser = JSON.parse(rawUser);
-                return parsedUser?.token || parsedUser?.accessToken || '';
-            } catch {
-                return '';
-            }
-        }
-        return '';
-    };
-
-    const handleSeriesAction = async (action) => {
-        setErrorMessage('');
-
-        if (!seriesModalEvent || !occurrenceDate) {
-            setErrorMessage('Missing event or target session date.');
-            return;
-        }
-
-        const token = getAuthToken();
-        if (!token) {
-            setErrorMessage(
-                'You are not logged in (no token found). Please log out and log back in.',
-            );
-            return;
-        }
-
-        const isSeriesScope = scope === 'upcoming' || scope === 'all';
-
-        const updates =
-            action === 'edit'
-                ? isSeriesScope
-                    ? {
-                          recurrence: {
-                              ...(newStartDate
-                                  ? { startDate: newStartDate }
-                                  : {}),
-                              ...(newEndDate ? { endDate: newEndDate } : {}),
-                          },
-                      }
-                    : { date: newStartDate }
-                : {};
-
-        try {
-            const res = await fetch(
-                `/api/events/${seriesModalEvent._id}/recurring-session`,
-                {
-                    method: 'PATCH',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${token}`,
-                    },
-                    body: JSON.stringify({
-                        action,
-                        occurrenceDate,
-                        scope,
-                        updates,
-                    }),
-                },
-            );
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data.message || 'Failed to update series');
-            }
-
-            const rawEvent = data.event || data;
-            if (action === 'cancel' && scope === 'upcoming') {
-                setEvents((prev) =>
-                    prev.filter((ev) => ev._id !== rawEvent._id),
-                );
-                setSeriesModalEvent(null);
-                return;
-            }
-
-            const isSeriesScope = scope === 'upcoming' || scope === 'all';
-            const updatedEvent = {
-                ...rawEvent,
-                ...(action === 'edit' && isSeriesScope && newStartDate
-                    ? {
-                          startDate:
-                              rawEvent.recurrence?.startDate || newStartDate,
-                      }
-                    : {}),
-                ...(action === 'edit' && isSeriesScope && newEndDate
-                    ? { endDate: rawEvent.recurrence?.endDate || newEndDate }
-                    : {}),
-                ...(action === 'edit' && scope === 'single' && newStartDate
-                    ? {
-                          startDate:
-                              rawEvent.date ||
-                              rawEvent.startDate ||
-                              newStartDate,
-                      }
-                    : {}),
-            };
-
-            setEvents((prev) =>
-                prev.map((ev) =>
-                    ev._id === updatedEvent._id ? updatedEvent : ev,
-                ),
-            );
-            setSeriesModalEvent(null);
-        } catch (err) {
-            console.error(err.message);
-            setErrorMessage(err.message || 'Failed to update series');
-        }
-    };
 
     return (
         <>
@@ -414,6 +417,7 @@ const MyEvents = () => {
                                         Close feedback early
                                     </button>
                                 )}
+                                {/* commented out code from Janelles IFQ636A2-36 - FR- T5 Editing or Cancelling a Series   */}
                                 {/*{displayStatus(event)!=='open'&&(
                             <button
                                 type='button'
@@ -427,6 +431,7 @@ const MyEvents = () => {
                         </div>
                     ))}
             </div>
+            {/* commented out code from Janelles IFQ636A2-36 - FR- T5 Editing or Cancelling a Series */}
             {/*{seriesModalEvent && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg space-y-4">
