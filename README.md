@@ -204,7 +204,7 @@ The ALB sends requests to whichever instance is passing its `/api/health` check.
 
 - HTTP only, no HTTPS or domain name.
 - The admin account can only be created through the seed script.
-- Editing or cancelling a single session of a repeating event is only in the API (`PATCH /api/events/:id/recurring-session`). 
+- Editing or cancelling a single session of a repeating event is only in the API (`PATCH /api/events/:id/recurring-session`).
     - The UI for it was started but is commented out in `frontend/src/pages/MyEvents.jsx`, as it wasn't finished in time.
 - Automated tests only cover the backend (Mocha unit tests plus the Postman collection), and the Postman collection is run manually rather than in CI. There are no frontend tests.
 - The frontend still uses Create React App rather than Vite. The remaining `npm audit` alerts are in the build tooling only.
